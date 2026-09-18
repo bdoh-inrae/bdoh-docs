@@ -14,3 +14,6 @@ __pycache__/
 # disparaitre du suivi un audit de 631 lignes (voir chantier.md).
 /tmp/
 /old/
+
+# Artefacts generes, pas de binaire dans le depot
+*.pdf
