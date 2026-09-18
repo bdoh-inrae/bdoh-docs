@@ -30,7 +30,7 @@ Les règles suivantes s'appliquent uniformément dans tout le modèle.
 - `TitleCase` pour les entités principales : `Observatory`, `TimeSeries`,
   `TransferFunctionPoint`. Les composés gardent chaque mot capitalisé.
 - `snake_case` pour les tables de jointure many-to-many qui n'ont pas
-  d'identité propre : `person_organization`, `bundle_series`,
+  d'identité propre : `bundle_series`, `specimen_parents`,
   `transformationbatch_inputseries`. Le contraste
   visuel signale qu'elles ne sont pas référencées comme entités.
 
@@ -74,7 +74,7 @@ GET /{resource}/{id}/projects          → HistoricalProject WHERE resourceId={i
 GET /{resource}/{id}/locations         → HistoricalLocation WHERE resourceId={id}
 ```
 
-Les tables de jointure explicites (`person_organization`, `bundle_series`,
+Les tables de jointure explicites (`bundle_series`, `specimen_parents`,
 `transformationbatch_inputseries`) deviennent
 des endpoints bidirectionnels.
 
@@ -440,7 +440,6 @@ Ces tables encodent des relations many-to-many portées par l'entité
 
 | Table                             | Entre                                                                                                 |
 |-----------------------------------|-------------------------------------------------------------------------------------------------------|
-| `person_organization`             | Person ↔ Organization                                                                                 |
 | `transformationbatch_inputseries` | TransformationBatch ↔ TimeSeries ou TransformedTimeSeries (seriesType + seriesId, pattern TPC series) |
 | `specimen_parents`                | Specimen (enfant) ↔ Specimen (parents), filiation via PreparationBatch                                |
 | `transferfunctionset_function`    | TransferFunctionSet ↔ TransferFunction                                                                |
@@ -465,7 +464,8 @@ Leur nommage suit une règle de sens, et non de simple forme :
 - Nom décrivant le **rôle** : la table **relie deux entités dans le temps**
   sans qu'aucune ne soit « l'attribut courant » de l'autre. Le nom dit alors
   ce que la table fait. `TimeSeriesSource` (les Datastreams qui alimentent
-  successivement une TimeSeries).
+  successivement une TimeSeries), `Affiliation` (les organisations auxquelles une
+  personne appartient successivement).
 
 La structure est commune ; le nom doit refléter le jeu de rôle réel de la
 table. Un préfixe `Historical*` sur une table qui n'historise pas un attribut
@@ -522,14 +522,14 @@ corriger.
 **Exemptions**, trois familles, dont aucune ligne n'est référencée par une autre
 relation.
 
-- Les **tables de jointure et d'affectation** : `person_organization`,
-  `specimen_parents`, `transformationbatch_inputseries`, `bundle_series`,
-  `dataset_resource`, `KeywordAssignment`, `KeywordRequirement`. Leurs lignes se
-  suppriment physiquement ; l'acte qui les a consommées reste tracé ailleurs.
-  Deux cas restent ouverts et ne sont pas tranchés ici : `person_organization`
-  (M11, sa temporalité est en question) et `transferfunctionset_function`, qui
-  porte déjà `validFrom`/`validTo` et dont M14 soutient qu'elle encode de
-  l'histoire, donc qu'elle ne doit pas être supprimable.
+- Les **tables de jointure et d'affectation** : `specimen_parents`,
+  `transformationbatch_inputseries`, `bundle_series`, `dataset_resource`,
+  `KeywordAssignment`, `KeywordRequirement`. Leurs lignes se suppriment
+  physiquement ; l'acte qui les a consommées reste tracé ailleurs. Un cas reste
+  ouvert et n'est pas tranché ici : `transferfunctionset_function`, qui porte
+  déjà `validFrom`/`validTo` et dont M14 soutient qu'elle encode de l'histoire,
+  donc qu'elle ne doit pas être supprimable. `person_organization` a quitté cette
+  liste : devenue `Affiliation`, elle porte son propre `archivedAt` (ADR-067).
 - Les **tables de valeurs**, les points eux-mêmes : `Observation`,
   `ValidatedObservation`, `AnalysisObservation`, `Transformation`,
   `TransferFunctionPoint`, `TransferFunctionParameter`, `CalibrationParameter`.
@@ -563,27 +563,28 @@ n'aurait pas dû être saisie.
   `Identifier` (codeType=orcid, resourceType=Person), jamais en colonne.
 
 *Utilisé par* :<br>
-pattern TPC agent (agentType=`Person`) sur ValidationBatch, ObservationBatch, TransferFunctionBatch, Memory, Specimen. Responsibility (Person). person_organization (affiliation).
+pattern TPC agent (agentType=`Person`) sur ValidationBatch, ObservationBatch, TransferFunctionBatch, Memory, Specimen. Responsibility (Person). Affiliation (person).
 
 *Relations inverses* :<br>
 aucune (Person est référencée via agentId ou FK directe)
 
 *Note* :
-- Organization est une table de jointure explicite `person_organization`.
-- Affiliation institutionnelle, distinct de Responsibility (rôle fonctionnel).
-- Une personne peut appartenir à plusieurs organisations simultanément.
+- L'appartenance à une Organization est portée par `Affiliation`, association
+  datée. Une personne peut avoir plusieurs affiliations simultanées.
+- Affiliation institutionnelle, distincte de Responsibility (rôle fonctionnel).
+- `Person` ne porte aucune coordonnée : l'email vit sur `Affiliation`, parce
+  qu'il appartient au poste et non à l'individu. Une personne historique existe
+  donc sans email et sans affiliation saisie (ADR-067).
 - ORCID et tout autre identifiant externe passent par `Identifier`
   (resourceType=Person), jamais par une colonne : voir le critère `Identifier`
   contre `Keyword`.
 
-| Champ         | Cardinalité | Définition                          | Valeurs possibles                         |
-|---------------|-------------|-------------------------------------|-------------------------------------------|
-| `id`          | 1           | Identifiant technique, clé primaire | uuid                                      |
-| `firstName`   | 1           | Prénom                              | "Julie"                                   |
-| `lastName`    | 1           | Nom de famille                      | "Dupont"                                  |
-| `email`       | 1           | Adresse email professionnelle       | "julie.dupont@inrae.fr"                   |
-| `affiliation` | 0..1        | Affiliation textuelle libre         | "INRAE, UR RiverLy, Villeurbanne, France" |
-| `archivedAt`  | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"            |
+| Champ        | Cardinalité | Définition                          | Valeurs possibles              |
+|--------------|-------------|-------------------------------------|--------------------------------|
+| `id`         | 1           | Identifiant technique, clé primaire | uuid                           |
+| `firstName`  | 1           | Prénom                              | "Julie"                        |
+| `lastName`   | 1           | Nom de famille                      | "Dupont"                       |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z" |
 
 ---
 
@@ -674,13 +675,21 @@ aucune (Service est référencé via agentId)
   persistant institutionnel, porté via `Identifier` (codeType=`ror`).
 
 *Utilisé par* :<br>
-Person via person_organization (table jointure), Responsibility (Organization)
+Affiliation (organization), Responsibility (Organization), Organization (parent)
 
 *Keywords attendus (voir KeywordRequirement)* :<br>
 - organizationType : laboratory, monitoring network, research, agency, university
 
 *Note* : 
 - code slug unique globalement, suggestion depuis acronym ou name à la création.
+- `parent` porte la hiérarchie institutionnelle (UR RiverLy sous INRAE), comme
+  ODM2 Organizations et comme les relations parent/enfant de ROR. C'est ce qui
+  permet de reconstituer une chaîne d'affiliation publiable sans la stocker.
+- La chaîne d'affiliation ("INRAE, UR RiverLy, Villeurbanne, France") n'est
+  stockée nulle part : elle se dérive du nom ou de l'acronyme, de la remontée des
+  `parent`, du `city` et du `country`, au moment de l'export.
+- FK auto-référente : l'absence de cycle est un invariant applicatif, voir M13
+  dans `modele/chantier.md`.
 
 
 | Champ        | Cardinalité | Définition                                  | Valeurs possibles                                      |
@@ -689,10 +698,59 @@ Person via person_organization (table jointure), Responsibility (Organization)
 | `code`       | 1           | Slug unique globalement                     | "inrae"                                                |
 | `name`       | 1           | Nom complet                                 | "Institut national de recherche pour l'agriculture..." |
 | `acronym`    | 0..1        | Sigle                                       | "INRAE"                                                |
+| `parent`     | 0..1 →Org   | Organisation mère (récursif)                | → Organization (INRAE pour UR RiverLy)                 |
+| `city`       | 0..1        | Ville d'implantation                        | "Villeurbanne"                                         |
 | `country`    | 1           | Pays (code ISO 3166-1 alpha-2)              | "FR"                                                   |
 | `url`        | 0..1        | Site web                                    | "https://www.inrae.fr"                                 |
 | `logoUrl`    | 0..1        | URL vers le logo (S3 ou hébergeur officiel) | "https://www.inrae.fr/logo.svg"                        |
 | `archivedAt` | 0..1        | Horodatage d'archivage logique              | null \| "2024-01-01T00:00:00Z"                         |
+
+---
+
+## Affiliation
+> Appartenance datée d'une Person à une Organization.
+
+*Aligné avec* :
+- [ODM2 Affiliations](https://github.com/ODM2/ODM2/blob/master/doc/ODM2Docs/core_people.md)
+  - structure reprise telle quelle (personne, organisation, période, coordonnées
+  professionnelles). ODM2 porte l'email sur l'affiliation et non sur la personne,
+  et sa table `People` ne contient que prénom et nom.
+- [schema.org/affiliation](https://schema.org/affiliation) - propriété reliant
+  une Person à une Organization, sans temporalité propre.
+
+*Utilisé par* :<br>
+aucune (Affiliation n'est référencée par rien ; elle se lit depuis Person ou Organization)
+
+*Relations inverses* :<br>
+aucune
+
+*Note* :
+- Association datée : `validFrom`/`validTo` disent la période pendant laquelle la
+  personne appartient à l'organisation. Plusieurs affiliations simultanées sont
+  permises.
+- Distincte de `Responsibility`, qui porte un rôle fonctionnel sur une ressource
+  (auteur, PI, propriétaire). Ici c'est l'appartenance institutionnelle, sans
+  ressource en jeu.
+- `email` optionnel : divergence assumée avec ODM2, qui le pose NOT NULL. Le cas
+  d'usage qui justifie cette table (savoir qui était où quand une donnée a été
+  produite) suppose de pouvoir saisir l'affiliation d'un opérateur des années
+  1960 sans lui inventer d'adresse. La contrainte "tout agent actif a un email"
+  est vraie, mais elle vit sur le compte applicatif, pas sur la métadonnée.
+- Deux gestes distincts, à ne pas confondre : `validTo` ferme l'affiliation (la
+  personne est partie), `archivedAt` retire la ligne (saisie fautive). Voir
+  ADR-066, et S7 dans `modele/chantier.md` qui rouvre le cas général.
+- Aucun lien avec le compte utilisateur applicatif : la flèche part de
+  l'application vers le modèle, jamais l'inverse (ADR-067).
+
+| Champ          | Cardinalité | Définition                                      | Valeurs possibles              |
+|----------------|-------------|-------------------------------------------------|--------------------------------|
+| `id`           | 1           | Identifiant technique, clé primaire             | uuid                           |
+| `person`       | 1 →Person   | Personne affiliée                               | → Person                       |
+| `organization` | 1 →Org      | Organisation d'accueil                          | → Organization                 |
+| `email`        | 0..1        | Adresse professionnelle dans cette organisation | "julie.dupont@inrae.fr"        |
+| `validFrom`    | 1           | Début de l'affiliation                          | "2015-09-01"                   |
+| `validTo`      | 0..1        | Fin, null si en cours                           | null                           |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique                  | null \| "2024-01-01T00:00:00Z" |
 
 ---
 

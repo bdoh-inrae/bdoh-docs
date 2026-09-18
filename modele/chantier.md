@@ -94,20 +94,20 @@ fausse), `moyenne` (le modèle se contredit ou un cas réel n'est pas couvert),
 `moyen` (refonte locale ou décision de fond), `élevé` (changement structurel ou
 passe complète).
 
-| ID    | Constat                                                                   | Sévérité | Effort |
-|-------|---------------------------------------------------------------------------|----------|--------|
-| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API   | moyenne  | moyen  |
-| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL         | moyenne  | faible |
-| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte  | élevée   | moyen  |
-| T3    | La documentation publique décrit un modèle disparu                        | élevée   | élevé  |
-| S3    | Invariants applicatifs cumulés : inventaire à tenir                       | moyenne  | moyen  |
-| S4    | Historique des valeurs : propriété à écrire, pas à corriger               | moyenne  | faible |
-| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont | faible   | faible |
-| D5    | `person_organization` sans tableau de colonnes, bloqué par M11            | faible   | faible |
-| V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
-| V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
-| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Dix constats de l'audit de juillet, pas encore instruits                  | -        | -      |
+| ID    | Constat                                                                    | Sévérité | Effort |
+|-------|----------------------------------------------------------------------------|----------|--------|
+| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API    | moyenne  | moyen  |
+| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL          | moyenne  | faible |
+| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte   | élevée   | moyen  |
+| T3    | La documentation publique décrit un modèle disparu                         | élevée   | élevé  |
+| S3    | Invariants applicatifs cumulés : inventaire à tenir                        | moyenne  | moyen  |
+| S4    | Historique des valeurs : propriété à écrire, pas à corriger                | moyenne  | faible |
+| S7    | Les quatre tables fermées par `validTo` : règle trop restrictive (ADR-066) | moyenne  | moyen  |
+| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont  | faible   | faible |
+| V1    | OGC API Connected Systems comme cible v2                                   | veille   | -      |
+| V2    | Alignement STAMPLATE et écosystème européen                                | veille   | -      |
+| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données        | -        | élevé  |
+| audit | Huit constats de l'audit de juillet, pas encore instruits                  | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -448,6 +448,42 @@ qui pense à forker avant de recalculer une série déjà exportée dans un Data
   valeurs déjà exportées dans un `Dataset`, ou déclencher le fork automatiquement
   avant recalcul d'une série référencée par un export.
 
+## S7. Les quatre tables fermées par `validTo` n'ont peut-être pas la bonne règle
+
+Ouvert le 18 septembre 2026, en instruisant M11 et M12, un jour après ADR-066.
+C'est sa deuxième application qui a fait apparaître la couture.
+
+ADR-066 classe quatre tables comme fermées par `validTo`, donc **sans**
+`archivedAt` : `Responsibility`, `HistoricalLocation`, `HistoricalProject`,
+`TimeSeriesSource`. Le critère écrit est "les tables dont la ligne **est** une
+période".
+
+Or `Affiliation`, écrite dans la même passe, a exactement cette forme et porte
+pourtant les deux colonnes, pour une raison qui vaut aussi pour les quatre
+autres. "Julie était responsable du projet X de 2020 à 2023" est un fait vrai du
+monde : le fermer par `validTo` dit qu'elle a cessé de l'être, pas que la ligne
+n'aurait pas dû exister. Si on s'est trompé de personne, fermer par `validTo`
+affirme quelque chose de faux, et on n'a aucun autre geste disponible.
+
+**Ce que je crois.** ADR-066 a raison sur le principe des deux axes et trop
+restrictif sur cette liste. La vraie ligne de partage n'est pas "la ligne est une
+période" mais :
+
+| La période décrit...                       | Alors                                                                 |
+|--------------------------------------------|-----------------------------------------------------------------------|
+| le monde (un mandat, un poste, une source) | deux colonnes : `validTo` ferme le fait, `archivedAt` retire la ligne |
+| la validité de l'enregistrement lui-même   | `validTo` suffit, une colonne de plus serait une double vérité        |
+
+Il se pourrait qu'aucune des quatre ne soit du second type, auquel cas la
+distinction disparaît et la règle devient : `archivedAt` partout, `validTo` en
+plus quand la ligne porte une période du monde. Plus simple que ce qui est écrit
+aujourd'hui.
+
+**À instruire table par table**, sans généraliser depuis `Affiliation` : les cas
+`Historical*` sont peut-être différents des autres, puisqu'ils historisent un
+attribut plutôt qu'ils ne relient deux objets. Résout par amendement d'ADR-066.
+
+
 # D. Divergences documentaires
 
 Des endroits où le modèle, ou un fichier qui le cite, se contredit lui-même.
@@ -457,25 +493,6 @@ dans le projet, elle n'est simplement pas partout.
 Les divergences D1 à D8 sont détectées automatiquement par
 `outils/verifie_modele.py`. Le critère de clôture de cette section est que
 l'outil sorte zéro.
-
-## D5. `person_organization` citée sans tableau de colonnes
-
-`person_organization` est nommée dans l'index des jointures, dans les *Utilisé
-par* de `Person` et d'`Organization`, et dans la section *Relations inverses et
-API*, mais n'a ni section ni tableau de colonnes. Un lecteur ne peut pas savoir
-si elle porte des dates, un rôle, ou seulement deux clés.
-
-`transformationbatch_inputseries`, qui souffrait du même manque, a été écrite le
-14 août 2026 : ses colonnes se déduisaient sans rien décider.
-
-`person_organization`, non. Lui donner des colonnes revient à trancher si
-l'affiliation est datée, ce qui est **M11** de l'audit archivé, jamais relu.
-L'écrire dans une passe censée ne rien décider serait trancher en douce. Louis
-penche pour la datation, qui permettrait de conserver des personnes clairement
-définies avec des affiliations clairement valides dans le temps ; c'est un
-argument de fond, à instruire comme tel.
-
-**Bloqué par M11.** Se referme avec lui, pas avant.
 
 ## D13. La liste des jointures exemptées de suppression logique diverge de l'index
 
@@ -506,6 +523,11 @@ Deux faits distincts, dont un seul est purement documentaire :
 
 **Conclusion.** Le point 1 se corrige tout de suite. Le point 2 attend M14. Le
 fond de l'exemption des jointures relève de S4.
+
+**Avancement, second temps.** `person_organization` a quitté la liste des
+exemptées : devenue `Affiliation` par ADR-067, elle porte son propre
+`archivedAt`. Il ne reste dans le point 2 que `transferfunctionset_function`,
+qui attend M14.
 
 **Avancement au 18 septembre 2026.** Le point 1 est réglé : la réécriture de la
 section *Suppression logique* par ADR-066 a fait disparaître la mention de
@@ -860,28 +882,13 @@ que l'erreur de saisie se corrige par `qualityFlag=bad` + `qualityComment`
 minimal (active, retracted) qui préserve l'esprit "constat figé" tout en
 permettant la rétractation, geste connu de l'édition scientifique.
 
-## M11. `person_organization` sans temporalité
-
-ODM2 Affiliations, cité comme source de la temporalité de Responsibility,
-porte des périodes sur l'affiliation elle-même. `person_organization` n'a ni
-validFrom/validTo ni tableau de colonnes (voir C14). Sur un horizon de 50
-ans, "qui était à INRAE quand cette donnée a été produite" est une question
-d'attribution réelle. Piste : ajouter validFrom/validTo, ce qui en fait une
-association datée au sens du modèle ; sa suppression physique (aujourd'hui
-permise en tant que jointure) devrait alors être remplacée par la fermeture
-via validTo, comme les autres tables datées.
-
-## M12. `Person.email` obligatoire : intenable pour les personnes historiques
-
-Des séries remontant aux années 1960 impliquent des opérateurs et auteurs
-sans adresse électronique connue, voire décédés. Un champ obligatoire force
-des valeurs bidon. Piste : passer à 0..1. Trivial mais à faire avant le gel.
-
 ## M13. Acyclicité et ancrage racine : invariants manquants sur les récursifs
 
 Quatre FK auto-référentes n'ont aucune garde écrite contre les cycles :
 `Deployment.parentDeployment`, `Project.parent`, `Specimen.derivedFrom`,
-`Algorithm.supersededBy`. Un cycle rend les remontées récursives (ancrage
+`Algorithm.supersededBy`. **Cinquième depuis ADR-067** : `Organization.parent`,
+qui porte la hiérarchie institutionnelle et dont la remontée sert à construire
+les chaînes d'affiliation publiées. Un cycle rend les remontées récursives (ancrage
 d'un déploiement, chaîne de versions d'un algorithme) non terminantes.
 S'ajoutent deux règles propres à Deployment : un Deployment racine (sans
 parent) doit porter un ancrage (sinon la hiérarchie flotte sans lieu), et la
@@ -1166,6 +1173,55 @@ La collision d'identifiant disparaît avec la note.
 
 M9 reste ouvert sur sa propre question, qui n'est pas celle-là : la valeur issue
 d'un fit sur une série courte.
+
+## M11. `person_organization` sans temporalité (clos)
+
+ODM2 Affiliations, cité comme source de la temporalité de Responsibility,
+porte des périodes sur l'affiliation elle-même. `person_organization` n'a ni
+validFrom/validTo ni tableau de colonnes (voir C14). Sur un horizon de 50
+ans, "qui était à INRAE quand cette donnée a été produite" est une question
+d'attribution réelle. Piste : ajouter validFrom/validTo, ce qui en fait une
+association datée au sens du modèle ; sa suppression physique (aujourd'hui
+permise en tant que jointure) devrait alors être remplacée par la fermeture
+via validTo, comme les autres tables datées.
+
+**Résolution.** Résolu le 18 septembre 2026, ADR-067, en même temps que
+M12 et D5 : c'était un seul sujet vu de trois côtés. `person_organization`
+devient `Affiliation`, entité à part entière, avec `validFrom` et `validTo`
+comme ODM2 Affiliations, plus `email` et `archivedAt`. Le renommage n'est pas
+cosmétique : la convention du modèle réserve le `snake_case` aux jointures sans
+identité propre, et la règle de nommage des associations datées demande un nom
+de rôle, comme `TimeSeriesSource`.
+
+Elle cesse d'être exemptée de suppression logique, ce qui lève la réserve écrite
+la veille dans la section *Suppression logique* et ferme le point 1 de D13. Deux
+gestes distincts y coexistent : `validTo` ferme l'affiliation (la personne est
+partie), `archivedAt` retire la ligne (saisie fautive).
+
+
+## M12. `Person.email` obligatoire : intenable pour les personnes historiques (clos)
+
+Des séries remontant aux années 1960 impliquent des opérateurs et auteurs
+sans adresse électronique connue, voire décédés. Un champ obligatoire force
+des valeurs bidon. Piste : passer à 0..1. Trivial mais à faire avant le gel.
+
+**Résolution.** Résolu par ADR-067, mais pas comme la piste le
+proposait. Passer `email` en `0..1` sur `Person` aurait été le plus petit geste ;
+l'objection soulevée en séance ("tout le monde a une adresse aujourd'hui, et
+l'authentification en dépend") a montré que la question était mal posée. Les deux
+affirmations sont vraies parce qu'elles parlent d'objets différents : `Person`
+est l'agent PROV de six tables où l'agent est obligatoire, pas un compte.
+
+L'email quitte donc `Person` au lieu de devenir optionnel : il décrit le poste,
+pas l'individu, exactement comme dans le DDL d'ODM2 où `People` ne porte que
+prénom et nom et où `Affiliations` porte l'email. Une personne des années 1960
+existe sans adresse et sans affiliation saisie. `Person.affiliation` (texte
+libre) disparaît dans le même geste, double vérité avec la table.
+
+La frontière avec le compte applicatif est écrite dans l'ADR pour ne pas être
+rouverte : le modèle n'a aucune notion de compte, le profil Django porte un
+`person_id` vers BDOH, jamais l'inverse.
+
 
 ## M1. Valeurs censurées (<LOD, <LOQ) hors de la couche capteur (clos)
 Volet chimie résolu : `AnalysisObservation` porte `censoring`
@@ -1587,6 +1643,31 @@ explicites*, qui liste `person_organization`,
 jointure explicites.
 
 
+## D5. `person_organization` citée sans tableau de colonnes (clos)
+
+`person_organization` est nommée dans l'index des jointures, dans les *Utilisé
+par* de `Person` et d'`Organization`, et dans la section *Relations inverses et
+API*, mais n'a ni section ni tableau de colonnes. Un lecteur ne peut pas savoir
+si elle porte des dates, un rôle, ou seulement deux clés.
+
+`transformationbatch_inputseries`, qui souffrait du même manque, a été écrite le
+14 août 2026 : ses colonnes se déduisaient sans rien décider.
+
+`person_organization`, non. Lui donner des colonnes revient à trancher si
+l'affiliation est datée, ce qui est **M11** de l'audit archivé, jamais relu.
+L'écrire dans une passe censée ne rien décider serait trancher en douce. Louis
+penche pour la datation, qui permettrait de conserver des personnes clairement
+définies avec des affiliations clairement valides dans le temps ; c'est un
+argument de fond, à instruire comme tel.
+
+**Bloqué par M11.** Se referme avec lui, pas avant.
+
+**Résolution.** Résolu par ADR-067. Le constat disait lui-même qu'il était
+bloqué par M11 : les deux se sont refermés ensemble. `Affiliation` a désormais sa
+section, son tableau de colonnes et sa note, et les *Utilisé par* de `Person` et
+d'`Organization` la désignent sous son nouveau nom.
+
+
 ## D6. `Memory` cite `System`, entité supprimée par ADR-062 (clos)
 
 Le champ *Utilisé par* de `Memory` liste comme cibles possibles "Observatory,
@@ -1784,16 +1865,19 @@ entrée DataCite et en devient le propriétaire unique.
 
 # Journal
 
-| Date       | Événement                                                                                                   |
-|------------|-------------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                              |
-| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                 |
-| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24      |
-| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                 |
-| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14          |
-| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage     |
-| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points          |
-| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15              |
-| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py` |
-| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait      |
-| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7     |
+| Date       | Événement                                                                                                      |
+|------------|----------------------------------------------------------------------------------------------------------------|
+| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                                 |
+| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                    |
+| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24         |
+| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                    |
+| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14             |
+| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage        |
+| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points             |
+| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15                 |
+| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py`    |
+| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait         |
+| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7        |
+| 2026-09-18 | S7 ouverte : la liste des tables fermées par `validTo` d'ADR-066 est probablement trop restrictive             |
+| 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5 |
+| 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée     |

@@ -1358,6 +1358,116 @@ sortie pour une saisie fautive), ni M11 (`person_organization`), ni M14
 
 ---
 
+## ADR-067. Person réduite à l'identité, Affiliation datée, et la frontière avec le compte utilisateur
+
+**Décision** : trois gestes qui n'en font qu'un, parce qu'ils répondent tous à la
+même confusion entre l'individu, le poste qu'il occupe et le compte qui le
+connecte.
+
+1. **`Person` ne porte que l'identité** : prénom, nom, `archivedAt`. Elle perd
+   `email` (qui était obligatoire) et `affiliation` (texte libre).
+2. **`person_organization` devient `Affiliation`**, entité à part entière :
+   `person`, `organization`, `email` 0..1, `validFrom` 1, `validTo` 0..1,
+   `archivedAt` 0..1. Le renommage suit la convention du modèle, qui réserve le
+   `snake_case` aux jointures sans identité propre, et la règle de nommage des
+   associations datées, qui demande un nom de rôle.
+3. **`Organization` gagne `parent` (récursif) et `city`**, sans quoi la chaîne
+   d'affiliation publiable n'est pas reconstituable.
+
+**Le problème.** `Person.email` était obligatoire. Une série des années 1960 a
+pourtant des opérateurs et des auteurs sans adresse connue, parfois morts depuis
+longtemps, et `Person` est l'agent PROV de six tables où l'agent est obligatoire.
+Le champ forçait donc soit des adresses inventées, soit l'impossibilité d'écrire
+qui a produit une donnée ancienne. En face, l'objection est juste : toute
+personne qui travaille aujourd'hui dans un observatoire a une adresse, et
+l'authentification en dépend. Les deux sont vrais parce qu'ils parlent de deux
+objets différents.
+
+**L'email appartient au poste, pas à l'individu.** Quand quelqu'un passe d'INRAE
+au BRGM, son adresse change parce que son affiliation change, pas parce que la
+personne change. C'est exactement ce que fait ODM2, dont BDOH tire ces deux
+tables, et son DDL est sans ambiguïté :
+
+```sql
+create table ODM2.People (            create table ODM2.Affiliations (
+  personid         serial NOT NULL,     personid             integer NOT NULL,
+  personfirstname  varchar NOT NULL,    organizationid       integer NULL,
+  personmiddlename varchar NULL,        affiliationstartdate date    NOT NULL,
+  personlastname   varchar NOT NULL     affiliationenddate   date    NULL,
+);                                      primaryphone         varchar NULL,
+                                        primaryemail         varchar NOT NULL,
+                                        primaryaddress       varchar NULL
+                                      );
+```
+
+**Divergence assumée sur un point** : ODM2 pose `primaryemail NOT NULL`. BDOH le
+met en `0..1`. Le NOT NULL d'ODM2 déplacerait le problème d'une table sans le
+résoudre : on ne pourrait pas écrire "Jean Dupont, INRAE, 1962 à 1978" sans
+inventer une adresse, alors que c'est précisément la question à laquelle cette
+table sert à répondre. La contrainte "tout agent actif a une adresse" reste vraie
+et se fait respecter là où elle vit, sur le compte.
+
+**La frontière avec le compte utilisateur.** Le modèle n'a aucune notion de
+compte, d'utilisateur, de droits ou d'authentification, et n'en aura pas :
+c'est Django et sa table `auth_user`, une boîte noire qu'on ne remodélise pas
+(ADR-014 acte déjà Django pour l'API métier). Le lien se fait dans ce sens et
+pas dans l'autre : **le profil applicatif porte un `person_id` vers la `Person`
+de BDOH ; le modèle de données ne porte rien vers le compte.**
+
+Trois raisons, par ordre d'importance :
+
+- **La suppression d'un compte ne doit jamais toucher la provenance.** Un agent
+  part, on désactive ou on efface son compte, éventuellement sur demande RGPD.
+  Si `Person` était le compte, cet effacement réécrirait qui a validé les données
+  de 2019. Avec la flèche dans ce sens, le compte disparaît et la `Person` reste.
+- **L'authentification changera, les métadonnées non.** Django aujourd'hui, un
+  SSO institutionnel demain. Un modèle qui ignore l'auth ne bouge pas.
+- **Les cycles de vie sont indépendants** : beaucoup de `Person` sans compte
+  (auteurs externes, opérateurs historiques), et un compte peut exister avant
+  d'être agent de quoi que ce soit.
+
+**Les deux emails ne sont pas une double vérité**, pour la même raison qu'ADR-066
+autorise `status` et `archivedAt` sur la même table : ils ne répondent pas à la
+même question. Celui d'`Affiliation` dit comment joindre cette personne dans
+cette institution à cette période, il est historique et publié dans les exports.
+Celui du compte dit où envoyer un mot de passe oublié, il est modifiable et
+jamais publié. Règle pratique : BDOH ne lit jamais l'email du compte pour
+remplir une métadonnée, et n'écrit jamais l'email d'une affiliation dans le
+compte. À la création d'un compte, l'application peut le proposer par défaut :
+c'est une copie à un instant, pas un lien.
+
+**La chaîne d'affiliation ne se stocke pas.** "INRAE, UR RiverLy, Villeurbanne,
+France" se dérive à l'export de l'`Organization`, de la remontée de ses `parent`,
+de son `city` et de son `country`. UR RiverLy devient une `Organization` fille
+d'INRAE. C'est ce que fait ROR, registre conçu pour normaliser ces chaînes, et
+l'export DataCite tombe juste : son `affiliation` attend un nom et un
+`affiliationIdentifier` ROR, ce dernier passant par `Identifier` (codeType=ror)
+comme décidé en C7.
+
+**Alternatives écartées** :
+- *Garder `email` obligatoire sur `Person`* : c'est l'état actuel, il force des
+  valeurs inventées ou interdit d'écrire les données anciennes.
+- *Le passer en `0..1` sur `Person` sans rien déplacer* : le plus petit geste
+  possible, mais il laisse l'email sur l'individu alors qu'il décrit le poste, et
+  laisse `person_organization` sans temporalité (M11) et sans tableau (D5).
+- *Modéliser le compte dans BDOH* : redéfinir credentials, groupes et
+  permissions qu'un framework fournit et maintient. Aucun bénéfice, et le
+  couplage ferait dépendre les métadonnées d'un choix d'authentification.
+
+**Impacts** : `Person` perd deux colonnes. `person_organization` renommée
+`Affiliation`, sort de l'index des tables de jointure explicites et de la liste
+des exemptées de suppression logique, rejoint les associations datées.
+`Organization` gagne deux colonnes et une FK auto-référente, donc une ligne à
+ajouter au registre d'invariants (M13, acyclicité). Les renvois à
+`person_organization` sont mis à jour dans les conventions de nommage, les
+endpoints et les notes de `Person` et `Organization`.
+
+**Solde** : M11, M12, D5, et le point 1 de D13. N'aborde pas S7, ouvert le même
+jour, qui demande si les quatre autres tables datées devraient elles aussi
+porter les deux colonnes.
+
+---
+
 ---
 
 ## Décisions remplacées
