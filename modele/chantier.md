@@ -1,7 +1,7 @@
 ---
 titre: Chantier BDOH
 sous-titre: Ce qui reste ouvert, à trancher ou à corriger
-mis_a_jour: 2026-08-14
+mis_a_jour: 2026-09-18
 ---
 
 # Comment lire ce fichier
@@ -108,10 +108,12 @@ passe complète).
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
 | audit | Vingt constats versés depuis l'audit de juillet, jamais lus ni instruits  | -        | -      |
 
-Ordre suggéré : les `D*` d'abord, ils sont bon marché et le modèle ment tant
-qu'ils tiennent. Puis `T2` (formatage), puis `T1` (relecture de l'audit, qui
-peut faire naître de nouveaux `C*` et `M*`). `M9` est le seul sujet de fond
-ouvert et mérite une session dédiée.
+Ordre suggéré : le plan courant, `plan.md`, dépile la boîte de réception de
+l'audit de juillet et fixe l'ordre de ses vingt items. Tant qu'il est ouvert,
+c'est lui qui donne la séquence, et ce tableau ne devient complet qu'à sa
+clôture. Hors de son périmètre, et à reprendre dans cet ordre une fois la boîte
+vide : `M9` (seul sujet de fond, session dédiée), puis `C19` et `C20`, puis `T3`
+(la documentation publique décrit un modèle disparu).
 
 
 # Forces, état de référence à ne pas casser par mégarde
@@ -475,6 +477,83 @@ argument de fond, à instruire comme tel.
 
 **Bloqué par M11.** Se referme avec lui, pas avant.
 
+## D13. La liste des jointures exemptées de suppression logique diverge de l'index
+
+Trouvée en instruisant C14, le 18 septembre 2026. Le modèle tient deux listes de
+tables de jointure, et elles ne disent pas la même chose.
+
+| Table                             | Index des jointures explicites | Liste des exemptées (*Suppression logique*) |
+|-----------------------------------|--------------------------------|---------------------------------------------|
+| `person_organization`             | oui                            | oui                                         |
+| `transformationbatch_inputseries` | oui                            | oui                                         |
+| `bundle_series`                   | oui                            | oui                                         |
+| `specimen_parents`                | oui                            | **absente**                                 |
+| `transferfunctionset_function`    | oui                            | **absente**                                 |
+| `dataset_resource`                | oui                            | **absente**                                 |
+| `specimen_deployment`             | **absente, table supprimée**   | oui                                         |
+
+Deux faits distincts, dont un seul est purement documentaire :
+
+1. `specimen_deployment` a été supprimée par ADR-062 et remplacée par une
+   colonne. La citer comme exemptée est un résidu, même famille que D6 (`Memory`
+   citait `System`, entité supprimée par le même ADR). Se corrige par suppression
+   de la mention.
+2. Les trois absentes ne sont pas un oubli de rédaction à corriger en silence :
+   `transferfunctionset_function` est justement l'objet de **M14**, qui soutient
+   qu'elle ne doit **pas** être exemptée parce qu'elle porte de l'histoire. La
+   liste doit donc être réécrite après M14, pas avant, sous peine de graver une
+   exemption que M14 conteste.
+
+**Conclusion.** Le point 1 se corrige tout de suite. Le point 2 attend M14
+(passe 2 du plan). Le fond de l'exemption des jointures relève de S4.
+
+## D14. Les domaines `resourceType` divergent des index *Utilisé par*
+
+Texte de C17 dans l'audit de juillet 2026, conservé mot pour mot :
+
+> Instances relevées, à verser dans l'audit des grilles TPC déjà prévu
+> (résidu de S1) : le champ `resourceType` de `Responsibility` inclut
+> TransferFunctionSet et Algorithm, absents de son "Utilisé par" ; celui
+> d'`Identifier` inclut TransformedTimeSeries, Procedure, FeatureOfInterest,
+> TransferFunction, TransferFunctionSet, Datastream et Algorithm, absents de
+> son "Utilisé par" ; le domaine de référence TPC resource inclut `Memory`
+> comme cible (une note sur une note) mais le `resourceType` de Memory ne
+> l'inclut pas, sans justification écrite. Aucun de ces écarts n'est
+> nécessairement une erreur (les sous-ensembles sont légitimes), mais chacun
+> doit être soit aligné soit justifié, sinon l'audit des grilles ne pourra
+> jamais conclure.
+
+**Reclassé en divergence documentaire** le 18 septembre 2026 : le modèle dit
+lui-même, dans la section *Pattern TPC resource*, que « la liste exacte est portée
+par le champ `resourceType` de son tableau, seule source de vérité » et que
+l'index n'est « qu'un index des tables porteuses ». Un index
+dérivé de la source de vérité doit être aligné sur elle, pas justifié contre
+elle : il n'y a donc rien à arbitrer, contrairement à ce que supposait C17.
+
+Écarts relevés le 18 septembre 2026, vérifiés un par un :
+
+| Table            | Présente dans `resourceType`, absente de *Utilisé par*                                                                          |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `Responsibility` | `Facility`, `TransferFunctionSet`, `Algorithm`                                                                                  |
+| `Identifier`     | `Facility`, `TransformedTimeSeries`, `Procedure`, `FeatureOfInterest`, `TransferFunction`, `TransferFunctionSet`, `Datastream`, `Algorithm` |
+| `Memory`         | `Specimen`                                                                                                                      |
+
+C17 en citait cinq sur ces trois tables ; il y en a douze. `Facility` s'est ajouté
+depuis juillet, par D2, qui l'a versé dans les domaines sans toucher aux index.
+
+Un dernier écart de C17 n'est pas de cette nature et ne se corrige pas par
+alignement : le domaine de référence du TPC resource inclut `Memory` comme cible
+possible, mais `Memory.resourceType` ne s'inclut pas lui-même. Une note sur une
+note est donc autorisée par le domaine et refusée par la table. Le domaine étant
+« l'union maximale que ces sous-ensembles ne dépassent jamais », un sous-ensemble
+plus petit est légitime : il n'y a rien à corriger, seulement une raison à écrire
+dans la note de `Memory`, ou `Memory` à retirer du domaine.
+
+**Résolution prévue** : non pas une correction ponctuelle mais le contrôle 7 de
+`outils/verifie_modele.py` (passe 5 du plan), qui compare chaque domaine
+`resourceType` à son index *Utilisé par*. Corriger à la main laisserait la
+récidive ouverte, et D2 vient d'en donner la preuve.
+
 # V. Veille standards
 
 Questions d'évolution, pas de défauts. L'état daté des standards vit dans
@@ -489,11 +568,21 @@ déjà dessus.
 **Piste :** évaluer le coût d'un export CS API en complément ou remplacement de
 STA 1.1, quand la v1 sera stabilisée.
 
+**Élément versé depuis l'audit de juillet 2026, non revérifié depuis** : la Part 3
+(pub/sub) était alors en draft. Si elle aboutit, la cible v2 inclurait du
+streaming temps réel standardisé. L'état daté reste propriété de `sources.md`.
+
 ## V2. Alignement STAMPLATE et écosystème européen
 Aligner les `properties` exposées en STA sur le schéma formel STAMPLATE
 (Helmholtz) pour renforcer l'interopérabilité avec les portails. Surveiller
 eLTER-RI et ENVRI-Hub NEXT pour l'alignement des vocabulaires (convergence
 DCAT-AP, ISO 19115). Détails et DOI dans `sources.md`.
+
+**Deux éléments versés depuis l'audit de juillet 2026, non revérifiés depuis** :
+le schéma qualité DQV de STAMPLATE, comme modèle d'exposition de `qualityFlag` en
+STA 1.1 ; et l'ENVRI-Hub donné pour opérationnel depuis avril 2026, comme point
+d'observation de la convergence des vocabulaires. À confirmer en ligne au moment
+d'instruire V2, pas avant : l'état daté est propriété de `sources.md`.
 
 # T. Travaux
 
@@ -768,22 +857,6 @@ l'écrire (cardinalité 0..1, type array documenté), soit c'est une table
 fille `MemoryMedia` à créer. Le type array est probablement suffisant
 (les URLs ne sont référencées par rien), mais il faut le dire.
 
-## C13. Colonnes en TitleCase contre la convention camelCase
-
-`Station.Site`, `Site.Observatory`, `Bundle.Observatory` sont écrites avec
-majuscule initiale dans les tableaux, contre la convention camelCase des
-colonnes. Correction cosmétique (`site`, `observatory`), à faire avant que
-le SQL ne soit généré depuis ces tableaux.
-
-## C14. Trois tables de jointure sans tableau de colonnes
-
-`transferfunctionset_function`, `bundle_series` et `dataset_resource` ont
-leur tableau ; `person_organization`, `specimen_deployment` et
-`transformationbatch_inputseries` n'en ont pas (elles ne sont décrites que
-par mention). Le modèle étant la source de vérité de la structure, leurs
-colonnes exactes n'existent nulle part. À documenter au même format, ce qui
-forcera au passage la question M11 (temporalité de person_organization).
-
 ## C15. Vocabulaire `status` hétérogène dans la famille Batch
 
 Les batchs revendiquent "même famille, même pattern", mais leurs status
@@ -802,20 +875,6 @@ Les notes de `TimeSeries` et `TransformedTimeSeries` disent "code unique par
 Station" alors que la table des scopes dit "unique par ancre (Observatory,
 Site ou Station)". La table des scopes fait foi ; corriger les deux notes.
 
-## C17. Index "Utilisé par" et "Relations inverses" divergents des domaines
-
-Instances relevées, à verser dans l'audit des grilles TPC déjà prévu
-(résidu de S1) : le champ `resourceType` de `Responsibility` inclut
-TransferFunctionSet et Algorithm, absents de son "Utilisé par" ; celui
-d'`Identifier` inclut TransformedTimeSeries, Procedure, FeatureOfInterest,
-TransferFunction, TransferFunctionSet, Datastream et Algorithm, absents de
-son "Utilisé par" ; le domaine de référence TPC resource inclut `Memory`
-comme cible (une note sur une note) mais le `resourceType` de Memory ne
-l'inclut pas, sans justification écrite. Aucun de ces écarts n'est
-nécessairement une erreur (les sous-ensembles sont légitimes), mais chacun
-doit être soit aligné soit justifié, sinon l'audit des grilles ne pourra
-jamais conclure.
-
 ## C18. Obligation de l'agent variable selon les batchs, sans règle
 
 `agentType/agentId` sont obligatoires (1) sur ValidationBatch et
@@ -824,14 +883,6 @@ Specimen et Memory. Une activité PROV sans agent est une provenance faible ;
 si l'optionnalité couvre un vrai cas (import legacy dont l'auteur est
 inconnu ?), l'écrire ; sinon harmoniser sur obligatoire. Constat de
 cohérence, pas de structure.
-
-## M4 et la chaîne labo : voir M9 (nouveau constat, regroupe et élargit)
-
-M4 est un symptôme d'une question plus large traitée en M9 ci-dessous : le
-modèle offre aujourd'hui deux chemins pour la donnée de laboratoire sans dire
-lequel est canonique. Trancher M9 résout M4 par ricochet (si la chimie
-n'entre plus par la couche IoT, la contrainte `Datastream.system` obligatoire
-cesse d'être un problème labo).
 
 ## M10. `ControlObservation` : ni corrigeable ni supprimable
 
@@ -924,15 +975,6 @@ L'alternative (conserver la doctrine actuelle et traiter chaque collision
 comme une exception documentée) est défendable mais accumulera les notes
 d'exception.
 
-## V1 et V2 : mise à jour
-
-Voir section 1. V1 gagne un élément (Part 3 pub/sub en draft : la cible v2
-inclura potentiellement du streaming temps réel standardisé). V2 gagne deux
-éléments concrets : le schéma qualité DQV de STAMPLATE comme modèle
-d'exposition de `qualityFlag` en STA 1.1, et l'ENVRI-Hub opérationnel depuis
-avril 2026 comme point d'observation de la convergence des vocabulaires.
-
-
 # Constats soldés
 
 Tranchés, avec leur raisonnement de résolution. Conservés pour éviter qu'une
@@ -1012,6 +1054,74 @@ garantie. Reste SQL, comme `aggregationStatistic` et `Procedure.type`.
 Signalé en passant, non traité : `Keyword.thesaurus` a une odeur similaire
 (petite liste apparemment fermée) mais l'enjeu est mineur, purement informatif,
 sans garantie d'identité à protéger. Pas un point à part entière.
+
+## C13. Colonnes en TitleCase contre la convention camelCase (clos)
+
+`Station.Site`, `Site.Observatory`, `Bundle.Observatory` sont écrites avec
+majuscule initiale dans les tableaux, contre la convention camelCase des
+colonnes. Correction cosmétique (`site`, `observatory`), à faire avant que
+le SQL ne soit généré depuis ces tableaux.
+
+**Résolution.** Soldé le 18 septembre 2026 : les trois colonnes citées ont
+disparu, pour deux raisons distinctes. `Station.Site` et `Site.Observatory` ont
+été renommées en `site` et `observatory` par **D8**, le 14 août 2026. La
+troisième, `Bundle.Observatory`, n'a pas été renommée : le champ a été supprimé,
+et la note de `Bundle` porte désormais la raison écrite (un Bundle peut regrouper
+des séries de plusieurs observatoires, l'observatoire se retrouve par requête sur
+`bundle_series`). Vérifié : plus aucune colonne en TitleCase dans le modèle.
+
+C13 confirme donc D8, et ajoute le troisième cas que D8 ne couvrait pas.
+
+## C14. Trois tables de jointure sans tableau de colonnes (clos)
+
+`transferfunctionset_function`, `bundle_series` et `dataset_resource` ont
+leur tableau ; `person_organization`, `specimen_deployment` et
+`transformationbatch_inputseries` n'en ont pas (elles ne sont décrites que
+par mention). Le modèle étant la source de vérité de la structure, leurs
+colonnes exactes n'existent nulle part. À documenter au même format, ce qui
+forcera au passage la question M11 (temporalité de person_organization).
+
+**Résolution.** Soldé le 18 septembre 2026, après vérification des six jointures
+citées. Le constat était vrai en juillet ; il ne reste rien de lui en propre.
+
+| Table citée                       | État au 18 septembre 2026                                        |
+|-----------------------------------|------------------------------------------------------------------|
+| `transferfunctionset_function`    | a son tableau, déjà le cas en juillet                            |
+| `bundle_series`                   | a son tableau, déjà le cas en juillet                            |
+| `dataset_resource`                | a son tableau, déjà le cas en juillet                            |
+| `transformationbatch_inputseries` | tableau écrit le 14 août 2026 : ses colonnes se déduisaient      |
+| `person_organization`             | toujours sans tableau, c'est **D5**, bloqué par **M11**          |
+| `specimen_deployment`             | n'existe plus : supprimée par ADR-062, remplacée par une colonne |
+
+Ce qui restait de C14 est donc déjà porté par D5, et C14 avait raison de dire que
+l'écrire forcerait la question M11.
+
+La vérification a trouvé autre chose, que C14 ne voyait pas : `specimen_deployment`
+est absente de l'index des jointures explicites, mais survit dans la liste des
+jointures exemptées de suppression logique. Cette liste diverge de l'index sur
+quatre points. C'est **D13**, ouverte pour cela.
+
+## Note `M4` de l'audit : la chaîne labo (close, absorbée par M4)
+
+Texte de l'audit, versé le 14 août 2026 sous un identifiant déjà pris :
+
+> M4 est un symptôme d'une question plus large traitée en M9 ci-dessous : le
+> modèle offre aujourd'hui deux chemins pour la donnée de laboratoire sans dire
+> lequel est canonique. Trancher M9 résout M4 par ricochet (si la chimie n'entre
+> plus par la couche IoT, la contrainte `Datastream.system` obligatoire cesse
+> d'être un problème labo).
+
+**Résolution.** Close le 18 septembre 2026, sans rien verser dans M9. La note
+annonçait une résolution par ricochet ; elle a eu lieu, mais par la voie directe
+et avant M9. M4 (clos le 14 août) a retiré `acquisitionType=lab_sample` de
+`Datastream` et écrit lequel des deux chemins est canonique : la chimie ne
+transite jamais par la couche IoT brute (Specimen vers AnalysisBatch vers
+AnalysisObservation, directement vers TimeSeries). Il n'y a donc plus deux chemins
+sans hiérarchie, et `Datastream.system` obligatoire n'est plus un problème labo.
+La collision d'identifiant disparaît avec la note.
+
+M9 reste ouvert sur sa propre question, qui n'est pas celle-là : la valeur issue
+d'un fit sur une série courte.
 
 ## M1. Valeurs censurées (<LOD, <LOQ) hors de la couche capteur (clos)
 Volet chimie résolu : `AnalysisObservation` porte `censoring`
@@ -1573,9 +1683,12 @@ entrée DataCite et en devient le propriétaire unique.
 
 # Journal
 
-| Date       | Événement                                                                                              |
-|------------|--------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                         |
-| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                            |
-| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24 |
-| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close            |
+| Date       | Événement                                                                                               |
+|------------|---------------------------------------------------------------------------------------------------------|
+| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                          |
+| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                             |
+| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24  |
+| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close             |
+| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14      |
+| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage |
+| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points      |
