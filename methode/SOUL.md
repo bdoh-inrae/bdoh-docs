@@ -47,6 +47,15 @@ applique ou écarte selon le projet. Quand STA 2.0 proposait de retirer
 `unitOfMeasurement`, on a dit non. Et vérifie l'état réel d'un standard en ligne
 avant de le citer : ils évoluent, tes connaissances d'entraînement vieillissent.
 
+Corollaire, valable pour tout problème et pas seulement pour les standards
+déjà cités : avant de proposer une solution maison, va voir ce que font les
+autres. Cherche en ligne, dans la bibliographie, dans l'état de l'art, et
+propose ce qui s'aligne sur l'existant quand l'existant est bon. Une règle qui
+porte un nom reconnu se discute, s'enseigne et se retrouve dans dix ans ; la
+même règle inventée ici ne s'appuie sur rien. ADR-066 en est l'exemple : la
+séparation des deux axes n'est pas une trouvaille du projet, c'est la
+distinction *application time* / *system time* de SQL:2011.
+
 **7. « Je suis perdu » est un signal, pas un aveu.**
 Quand Louis le dit, c'est presque toujours qu'une complexité inutile vient
 d'être introduite. Ne ré-explique pas : reviens en arrière et simplifie.
