@@ -7,197 +7,158 @@ statut: ouvert
 
 # Ce que ce fichier est
 
-Le plan de travail courant. Un seul à la fois, toujours nommé `plan.md`, toujours
-à la racine. Il donne l'ordre dans lequel on traite les choses, et pourquoi cet
-ordre. Il ne possède aucune vérité de fond : les constats vivent dans
-`modele/chantier.md`, ici il n'y a que la séquence.
-
-Sa forme et son cycle de vie (en-tête, structure interne, clôture en trois
-gestes, archivage daté dans `archives/plans/`) sont décrits dans
-`methode/methode.md`, section *Le plan de travail*.
+Le plan de travail courant. Il donne l'ordre des passes et pourquoi cet ordre,
+rien de plus : les constats vivent dans `modele/chantier.md`. Sa forme et son
+cycle de vie sont dans `methode/methode.md`, section *Le plan de travail*.
 
 
 # Le problème que ce plan traite
 
-En juillet 2026, un audit du modèle v12 a été produit sur claude.ai, dans
-`archives/audit_modele_v12.md`. Il n'a jamais été relu. Il porte vingt constats,
-déjà triés par sévérité et effort, et dit lui-même que chacun est destiné à être
-versé dans le chantier.
+Un audit du modèle v12, produit en juillet 2026, porte vingt constats. Le plan
+du 14 août les a versés dans `modele/chantier.md` sans les lire : c'était du
+rangement, pas de l'instruction. Le chantier possède donc une boîte de réception
+de vingt items, et son tableau de triage est incomplet tant qu'elle est là.
 
-Le plan du 14 août 2026 a fait ce versement (sa tâche T1), mais **c'était du
-rangement, pas de l'instruction** : les vingt constats sont dans
-`modele/chantier.md`, section *Constats versés depuis l'audit de juillet 2026*,
-texte d'origine intact, sans tri ni jugement. L'archive a été supprimée, son
-texte reste lisible dans l'historique git (`git show
-1be1904^:archives/audit_modele_v12.md`).
-
-Conséquence : le chantier possède une boîte de réception de vingt items jamais
-ouverte, et son tableau de triage est donc incomplet. Tant qu'elle n'est pas
-dépilée, on ne sait pas ce qu'on a.
-
-Ce plan la dépile. Il se termine quand la section a disparu.
+Ce plan la vide. Il se termine quand la section a disparu.
 
 
 # Ce qui est acté
 
-Décisions prises dans l'échange du 18 septembre 2026, à ne pas rouvrir sans
-raison neuve.
-
-| Sujet              | Décision                                                                                                |
-|--------------------|---------------------------------------------------------------------------------------------------------|
-| Périmètre          | les vingt constats de l'audit, jusqu'à disparition de la section. Ni M9 ni T3 dans ce plan              |
-| Ordre              | vérifiable avant arbitrable : ce qui se tranche par lecture passe avant ce qui demande une décision     |
-| Sort de S6         | lu et qualifié ici ; s'il ouvre une question plus large, il sort du fil et ouvre son propre plan        |
-| M9                 | attend la fin de ce plan. L'audit peut contenir des éléments qui le concernent, les lire d'abord        |
-| Texte des constats | celui de l'audit, mot pour mot. Un constat mal rédigé est un fait à signaler, pas à corriger en passant |
+| Sujet              | Décision                                                                                                                      |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| Périmètre          | les vingt constats, jusqu'à disparition de la section. Ni M9 ni T3 ici                                                        |
+| Ordre              | ce qui se tranche par lecture d'abord, puis le bon marché, puis la racine, puis ses conséquences                              |
+| Texte des constats | celui de l'audit, mot pour mot. Un constat mal rédigé est un fait à signaler, pas à corriger en passant                       |
+| Reclassement       | un constat qui se révèle documentaire change de lettre et devient un `D`, avec sa ligne de journal                            |
+| Récidive           | une divergence que le modèle peut vérifier sur lui-même devient un contrôle de `verifie_modele.py`, pas une correction ponctuelle |
 
 
-# Ordre des étapes, et pourquoi cet ordre
+# Ordre des passes, et pourquoi cet ordre
 
-**Vérifiable avant arbitrable.** Les étapes 1 et 2 se tranchent par simple
-lecture, sans décision de fond : elles sortent du fil ce qui n'aurait jamais dû
-y rester. Les étapes 3 à 5 demandent un arbitrage à chaque constat, selon le
-protocole en quatre temps de `modele/chantier.md`, section *Comment on instruit
-un constat*.
+**Le vérifiable avant l'arbitrable.** La passe 1 ne demande aucune décision :
+elle sort du fil ce qui n'aurait jamais dû y rester.
 
-**Le fond en dernier, mais pas par confort.** Les trois constats de fond (C7,
-M11, S6) sont en étape 5 parce que ce sont les seuls qui peuvent déborder sur un
-autre plan. Les placer en premier risquerait de faire dérailler le dépilage dès
-le début et de laisser dix-sept items dans la boîte.
+**La racine avant ses feuilles.** S6 est la cause annoncée de C8, C9 et C15 :
+l'audit l'écrit lui-même. Les instruire avant lui reviendrait à trancher trois
+fois à la main ce qu'un ADR tranche d'un coup, puis à rouvrir les mêmes tables.
+S6 passe donc avant eux (réflexe 3 de `methode/SOUL.md`). Sa clause de sortie
+reste : s'il ouvre une question plus large, il quitte ce plan et prend le sien.
 
-**Un constat instruit quitte la section.** Il rejoint sa lettre dans le chantier
-s'il reste ouvert, ou les *Constats soldés* s'il est réglé ou écarté, avec la
-raison écrite. Rien n'est écrit dans le modèle avant que Louis ait tranché.
+**Le bon marché avant la racine.** Les sept constats indépendants et le couple
+C7 / M11 ne dépendent de rien et coûtent peu. Ils passent avant S6 pour que la
+boîte soit aux trois quarts vide avant d'aborder le seul sujet qui peut déborder.
+M11 est prioritaire dans ce lot : il ferme D5, dernière divergence ouverte du
+plan d'août.
+
+**L'outil avant la vigilance.** Quand une divergence est une auto-citation que le
+modèle peut vérifier (index contre tableaux, domaine contre *Utilisé par*), on
+écrit le contrôle plutôt que la correction. Sinon elle revient.
+
+**Un constat instruit quitte la section.** Il rejoint sa lettre s'il reste
+ouvert, ou les *Constats soldés* avec la raison écrite. Rien n'est écrit dans le
+modèle avant que Louis ait tranché.
+
+**Critère de fin commun à toutes les passes**, un compteur qui ne descend que :
+
+```bash
+sed -n '/^# Constats versés depuis/,/^# Constats soldés/p' modele/chantier.md | grep -c '^## '
+```
 
 
-# Étapes
+# Passes
 
-## Étape 1. Recoupements avec la passe d'août
+## Passe 1. Les cinq qui se tranchent par lecture (faite)
 
-Trois constats de l'audit ressemblent, par leur titre, à des divergences déjà
-traitées en août. Le rapprochement a été fait de l'extérieur, sur les titres, et
-n'a jamais été vérifié dans le texte. Lecture pure, aucune décision de fond.
+Aucune décision de fond. Trois recoupements avec la passe d'août et deux notes
+de renvoi dont l'identifiant collisionne avec un constat existant.
 
-- [ ] C13 (colonnes en TitleCase) contre D8, clos. D8 dit déjà « Ce constat est
-      C13 de l'audit de juillet » : à confirmer sur le texte, pas sur la note
-- [ ] C14 (trois tables de jointure sans tableau de colonnes) contre D5
-- [ ] C17 (index *Utilisé par* et *Relations inverses* divergents) contre D7, clos
+- [x] C13, contre D8 : soldé, les trois colonnes ont disparu pour deux raisons
+- [x] C14, contre D5 : réduit, et fait naître D13
+- [x] C17 : vivant et plus large qu'écrit, reclassé en D14
+- [x] note `M4` : versée dans M9, supprimée
+- [x] note `V1`/`V2` : versée dans V1 et V2, supprimée
+- [x] l'*Ordre suggéré* du triage, périmé, réécrit
 
-**Critère de fin** : chacun des trois est soit versé dans les *Constats soldés*
-avec le renvoi vers la divergence qui l'a réglé, soit maintenu ouvert avec ce
-qu'il dit de plus que la divergence.
+**Fin** : compteur à 15.
 
-## Étape 2. Collision d'identifiants
+## Passe 2. Les sept indépendants
 
-Deux entrées versées depuis l'audit ne sont pas des constats mais des notes de
-renvoi, et leurs identifiants sont déjà pris dans le chantier par des constats
-différents. Elles n'ont pas été renumérotées au versement, pour ne pas casser le
-lien avec le texte d'origine.
-
-- [ ] `M4` de l'audit contre M4 du chantier (soldé). Voir aussi la ligne
-      *M4 et la chaîne labo : voir M9*
-- [ ] `V1` de l'audit contre V1 du chantier (ouvert, OGC API Connected Systems)
-
-**Critère de fin** : plus aucun identifiant en double dans `modele/chantier.md`,
-et ce que ces deux notes apportaient est soit versé dans le constat homonyme,
-soit écarté avec la raison.
-
-## Étape 3. Les constats documentaires
-
-Dix constats de sévérité moyenne ou faible et d'effort faible. Protocole en
-quatre temps pour chacun, mais la plupart devraient se révéler être des
-divergences documentaires (donc des `D`) ou se solder directement.
+Protocole en quatre temps pour chacun. Aucun ne dépend de S6.
 
 | ID  | Constat                                                               | Sévérité |
 |-----|-----------------------------------------------------------------------|----------|
-| C8  | Index de suppression logique divergent des tables (`Site`, `Bundle`)  | moyenne  |
-| C9  | `Deployment` cumule `status` et `validFrom`/`validTo`                 | moyenne  |
 | C10 | Scope d'unicité de `Deployment.code` incompatible avec son ancrage    | moyenne  |
 | C11 | ADR-013 et ADR-023 sans trace dans le modèle ni statut « remplacée »  | moyenne  |
-| C12 | `Memory.mediaUrl` en cardinalité 0..* dans un tableau de colonnes     | faible   |
-| C15 | Vocabulaire `status` hétérogène dans la famille Batch                 | faible   |
+| C12 | `Memory.mediaUrl` en 0..* dans un tableau de colonnes                 | faible   |
 | C16 | Notes « code unique par Station » contre scope « unique par ancre »   | faible   |
 | C18 | Obligation de l'agent variable selon les batchs, sans règle           | faible   |
 | M12 | `Person.email` obligatoire : intenable pour les personnes historiques | faible   |
 | M14 | `transferfunctionset_function` supprimable, mais porteuse d'histoire  | faible   |
 
-- [ ] C8
-- [ ] C9
 - [ ] C10
 - [ ] C11
 - [ ] C12
-- [ ] C15
 - [ ] C16
 - [ ] C18
 - [ ] M12
 - [ ] M14
 
-Note : C9, C10 et C18 touchent `Deployment` et la famille Batch, comme C19 déjà
-ouvert dans le chantier. S'ils convergent vers la même question, le dire plutôt
-que les instruire trois fois.
+Notes de dépendance : C10 et C16 parlent tous deux des scopes d'unicité, à
+instruire ensemble. C18 touche la famille Batch comme C15, mais sur l'agent, pas
+sur `status` : il ne dépend pas de S6. M14 relève de S4 (historique des valeurs),
+pas de S6. C10 recoupe C19, déjà ouvert.
 
-**Critère de fin** : les dix ont quitté la section, et `python3
-outils/verifie_modele.py` sort toujours zéro.
+**Fin** : compteur à 8, et `verifie_modele.py` sort toujours zéro.
 
-## Étape 4. Les points de modélisation
+## Passe 3. C7, puis M11 qui ferme D5
 
-Deux constats de sévérité moyenne qui demandent un arbitrage sur le modèle,
-sans être des questions doctrinales.
+- [ ] C7. `Person.orcid` en colonne : double vérité avec `Identifier`. La note
+      d'`Identifier` donne « l'ORCID d'une Person » comme exemple canonique, et
+      `Person` est dans son domaine. La doctrine est appliquée sur `Algorithm`,
+      évitée sur `Bundle` et `Dataset` : l'exception n'a aucune raison écrite
+- [ ] M11. `person_organization` sans temporalité. Le trancher ferme D5, et donne
+      à la table le tableau de colonnes qui lui manque
+
+**Fin** : compteur à 6, D5 close, la section `D` ne contient plus que D13 et D14.
+
+## Passe 4. S6, la seule sévérité élevée
+
+- [ ] S6. État métier et cycle de vie de l'enregistrement : deux axes confondus
+      dans `status`. Une session dédiée. S'il ouvre une question plus large, il
+      sort du fil et prend son propre plan, avec la question écrite noir sur blanc
+
+**Fin** : S6 est tranché et gravé dans un ADR, ou sorti avec sa question écrite.
+
+## Passe 5. Les trois conséquences de S6, et leur contrôle
+
+À instruire après S6, dont ils sont des cas d'application.
+
+- [ ] C8. Index de suppression logique divergent des tableaux (`Site`, `Bundle`)
+- [ ] C9. `Deployment` cumule `status` et `validFrom`/`validTo`
+- [ ] C15. Vocabulaire `status` hétérogène dans la famille Batch
+- [ ] contrôle 6 de `verifie_modele.py` : les trois listes de la section
+      *Suppression logique* contre les colonnes réelles des tableaux
+- [ ] contrôle 7 : le domaine `resourceType` de chaque table TPC contre son
+      champ *Utilisé par* (solde D14 et empêche sa récidive)
+
+**Fin** : compteur à 1, et les deux contrôles neufs sortent zéro.
+
+## Passe 6. M10 et M13
 
 - [ ] M10. `ControlObservation` : ni corrigeable ni supprimable
-- [ ] M13. Acyclicité et ancrage racine : invariants manquants sur les récursifs
+- [ ] M13. Acyclicité et ancrage racine : invariants des récursifs, à verser au
+      registre INV de S3
 
-Note : M13 recoupe S3 (inventaire des invariants applicatifs), déjà ouvert. Si
-l'invariant manquant doit être écrit quelque part, c'est probablement là.
+**Fin** : compteur à 0.
 
-**Critère de fin** : les deux ont quitté la section, chacun rattaché à un ADR
-nouveau ou existant.
+## Passe 7. Ménage et clôture
 
-## Étape 5. Les trois constats de fond
-
-Les seuls qui touchent la structure et non la documentation. Une session dédiée
-chacun, dans cet ordre.
-
-- [ ] C7. `Person.orcid` en colonne : double vérité avec `Identifier`. La même
-      erreur a déjà été corrigée sur `Algorithm` (ADR-052 amendé) et évitée sur
-      `Bundle` et `Dataset` : l'exception n'a aucune raison écrite
-- [ ] M11. `person_organization` sans temporalité. **Débloque D5**, la dernière
-      divergence ouverte du plan d'août, qui se referme avec lui et pas avant
-- [ ] S6. État métier et cycle de vie de l'enregistrement : deux axes confondus
-      dans `status`. Seule sévérité élevée de l'audit, et tension doctrinale.
-      S'il ouvre une question plus large, il sort du fil et ouvre son plan
-
-**Critère de fin** : C7 et M11 sont tranchés et gravés, D5 est close. S6 est soit
-tranché, soit sorti vers son propre plan avec la question écrite noir sur blanc.
-
-## Étape 6. Ménage du chantier
-
-Ce que le dépilage rend faux dans `modele/chantier.md`, et qui ne se voit qu'une
-fois la section vide.
-
-- [ ] le paragraphe *Ordre suggéré* du triage est périmé : il renvoie à T1 et T2,
-      clos tous les deux, et dit « les `D*` d'abord » alors qu'il n'en reste
-      qu'un, lui-même bloqué
-- [ ] le tableau de triage reflète le nouvel état : les constats sortis de la
-      boîte y apparaissent avec leur sévérité et leur effort, la ligne `audit`
-      disparaît
-- [ ] la section *Constats versés depuis l'audit de juillet 2026* est supprimée,
-      vide
-- [ ] `mis_a_jour:` de l'en-tête passe à la date de clôture
-- [ ] le journal en fin de fichier reçoit les lignes de ce plan
-
-**Critère de fin** : un lecteur qui ouvre `modele/chantier.md` et lit le seul
-tableau de triage sait ce qui reste à faire, sans exception.
-
-## Étape 7. Clôture
-
-- [ ] `python3 outils/mdtable.py check` sur les fichiers touchés, sortie zéro
-- [ ] `python3 outils/verifie_modele.py`, sortie zéro
-- [ ] `python3 outils/verifie_integrite.py`, et lecture de `git diff --numstat`
-- [ ] renseigner `clos:` et passer `statut:` à `clos`
-- [ ] écrire le *Bilan* : ce qui a été fait, ce qui a été abandonné et pourquoi,
-      ce qui déborde sur le plan suivant
+- [ ] le tableau de triage reflète le nouvel état, la ligne `audit` disparaît
+- [ ] la section *Constats versés depuis l'audit de juillet 2026* est supprimée
+- [ ] `mis_a_jour:` du chantier à la date de clôture, journal complété
+- [ ] `mdtable.py check`, `verifie_modele.py` : zéro. `verifie_integrite.py` et
+      `git diff --numstat` lus
+- [ ] `clos:` renseigné, `statut: clos`, section *Bilan* écrite
 - [ ] `git mv plan.md archives/plans/2026-09-18_depiler-audit-juillet.md`
 
-**Critère de fin** : le plan est archivé, et le plan suivant peut s'ouvrir sur
-M9 sans rien traîner.
+**Fin** : le plan est archivé, et le suivant peut s'ouvrir sur M9 sans rien traîner.
