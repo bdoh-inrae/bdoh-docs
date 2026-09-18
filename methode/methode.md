@@ -1,10 +1,16 @@
-# Règles de rédaction
+# Méthode de travail
 
-Comment écrire dans ce dépôt : formalisme du modèle, mise en forme, et manière
-de présenter une modification avant de l'appliquer.
+Comment on travaille dans ce dépôt : la forme d'une session (le plan, la passe,
+le commit), le formalisme du modèle, la mise en forme, la manière de présenter
+une modification avant de l'appliquer, et les contrôles avant de clore.
 
-Ce fichier ne dit pas quoi écrire (`modele/modele_donnees.md`), ni pourquoi
-(`modele/decisions.md`), ni comment penser (`methode/SOUL.md`).
+Ce fichier dit les **gestes**. `methode/SOUL.md` dit la **posture** : comment
+penser, les neuf réflexes, la manière de décider. La frontière vaut d'être
+tenue : la ponctuation et la théorie des types n'ont rien à faire dans le même
+fichier.
+
+Il ne dit pas non plus quoi écrire (`modele/modele_donnees.md`), ni pourquoi
+(`modele/decisions.md`), ni ce qui reste à faire (`modele/chantier.md`).
 
 
 ## Montrer avant d'écrire
@@ -34,6 +40,48 @@ Un déplacement de fichier et une modification de son contenu se séparent de la
 même façon, à une exception près : la mise à jour des chemins qu'un déplacement
 rend obligatoire fait partie du déplacement, sans quoi le dépôt reste incohérent
 entre deux commits.
+
+
+## Le plan de travail
+
+Une session de travail qui dépasse la passe unique s'ouvre un plan. Un seul à la
+fois, toujours nommé `plan.md`, toujours à la racine, pour être vu sans être
+cherché.
+
+Un plan ne possède aucune vérité de fond : il donne la séquence et pourquoi cette
+séquence. Les constats restent dans `modele/chantier.md`, les décisions dans
+`modele/decisions.md`. Chaque étape renvoie aux fichiers qui la portent.
+
+En-tête, quatre champs : `titre`, `ouvert`, `clos`, `statut` (`ouvert` ou `clos`).
+
+Structure interne, dans cet ordre :
+
+1. **Ce que ce fichier est**, trois lignes et le renvoi ici.
+2. **Le problème que ce plan traite**, pour qu'on sache dans deux ans ce qui
+   l'avait rendu nécessaire.
+3. **Ce qui est acté**, les décisions de l'échange d'ouverture, en tableau. Ce
+   qui est là ne se rouvre pas sans raison neuve.
+4. **Ordre des étapes, et pourquoi cet ordre.** Les principes de séquencement,
+   pas la liste. C'est la partie qui a le plus de valeur plus tard : un plan
+   archivé sert surtout à retrouver pourquoi telle chose est passée avant telle
+   autre.
+5. **Les étapes**, chacune avec ses cases à cocher et son **critère de fin**. Un
+   critère de fin est vérifiable, si possible par un outil. « L'outil sort
+   zéro » vaut mieux que « la section est propre ».
+
+Clôture, trois gestes :
+
+1. renseigner `clos:` et passer `statut:` à `clos` ;
+2. écrire une section *Bilan* : ce qui a été fait, ce qui a été abandonné en
+   route et pourquoi, ce qui déborde sur le plan suivant ;
+3. `git mv plan.md archives/plans/AAAA-MM-JJ_titre-en-kebab-case.md`, la date
+   étant celle d'**ouverture**, pour que les plans se trient dans l'ordre où le
+   travail a commencé.
+
+Un plan n'est jamais supprimé : les raisons d'un choix de séquencement doivent
+rester retrouvables. Pas d'index des plans archivés non plus : le nom des
+fichiers et leur en-tête suffisent, et un index serait une deuxième vérité à
+tenir à jour.
 
 
 ## Structure du modèle
