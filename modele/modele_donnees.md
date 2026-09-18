@@ -473,45 +473,77 @@ induirait en erreur sur son usage.
 
 ## Suppression logique
 
-Aucune suppression physique sur les entités référencées directement ou
-via TPC. Un trigger `prevent_physical_delete` est posé sur toutes les entités
-concernées. Trois mécanismes selon les tables, jamais deux à la fois sur la
-même table :
+Aucune suppression physique sur les entités référencées directement ou via TPC.
+Un trigger `prevent_physical_delete` est posé sur toutes les entités concernées.
 
-- Tables avec `status` : utiliser `status` comme mécanisme de désactivation.
-- Tables sans `status` ni cycle temporel propre : `archivedAt TIMESTAMPTZ NULL`
-  (null = actif).
-- Tables datées (`validFrom`/`validTo`, voir *Associations datées*) : `validTo`
-  non-null ferme la ligne. C'est déjà un mécanisme de désactivation à part
-  entière ; ces tables n'ont ni `status` ni `archivedAt` en plus, ce serait une
-  double vérité sur le même fait.
+**Deux axes indépendants, qui ne parlent pas du même fait** (ADR-066).
 
-Les tables de jointure (`person_organization`, `specimen_deployment`,
-`transformationbatch_inputseries`, `bundle_series`) sont exemptées :
-leurs lignes peuvent être supprimées physiquement car elles ne sont
-pas elles-mêmes référencées par d'autres relations.
+| Axe                              | Question à laquelle il répond                             | Colonne                    |
+|----------------------------------|-----------------------------------------------------------|----------------------------|
+| État métier                      | où en est l'objet, comme fait scientifique ou éditorial   | `status`                   |
+| Cycle de vie de l'enregistrement | cette ligne est-elle encore une donnée vivante de la base | `archivedAt`, ou `validTo` |
 
-`ControlObservation` est exemptée, pour une raison différente de celle des
-tables de jointure : c'est un constat scientifique figé une fois enregistré
-(une mesure de contrôle a été faite), au même titre qu'une ligne `Observation`.
-Rien ne la rend jamais obsolète au sens où une station ou un jeu de barème
-peuvent l'être ; elle ne porte donc aucun des trois mécanismes ci-dessus.
+`status` dit qu'une station est `discontinued`, qu'un projet est `completed`,
+qu'une Property est `accepted`, qu'un lot de calcul est `done`. Ce sont des états
+normaux de l'objet, pas des retraits. Valeurs interdites dans un `status`,
+parce qu'elles disent l'autre axe : `archived`, `removed`, `deleted`.
+`archivedAt` dit tout autre chose, que la ligne est une erreur de saisie, un
+doublon, un objet retiré de la circulation.
+
+Les deux colonnes coexistent sur la même table sans double vérité, puisqu'elles
+répondent à deux questions distinctes : "ce déploiement est terminé" et "cette
+ligne n'aurait pas dû exister" ne sont pas la même phrase. C'est la séparation
+que SQL:2011 pose entre *application time* (le fait métier) et *system time* (ce
+que la base sait de sa propre ligne).
+
+**La règle.** Toute entité référencée porte un et un seul mécanisme de cycle de
+vie de l'enregistrement :
+
+- `archivedAt TIMESTAMPTZ NULL` (null = ligne vivante) par défaut, sur toutes les
+  entités ;
+- `validTo` à la place, sur les associations datées, c'est-à-dire les tables dont
+  la ligne **est** une période. Fermer la période retire la ligne de la
+  circulation ; une colonne de plus serait une double vérité sur le même fait.
+  Fermées par `validTo` : `Responsibility`, `HistoricalLocation`,
+  `HistoricalProject`, `TimeSeriesSource`.
+
+`Deployment` et `TransformationBatch` portent `validFrom`/`validTo` sans être des
+associations datées : la durée d'un déploiement et la période calculée par un lot
+sont des données de l'objet, pas la validité de l'enregistrement. Un déploiement
+terminé reste un fait vrai de la base. Ces deux tables portent donc `archivedAt`
+comme les autres.
+
+Il n'y a pas d'index des tables à `status` ni à `archivedAt` : les tableaux
+d'entités en sont l'unique source, et `verifie_modele.py` contrôle la règle
+directement sur eux. L'index qui existait ici avait divergé des tableaux sur
+trois entités (constat C8) ; le remplacer par un contrôle vaut mieux que le
+corriger.
+
+**Exemptions**, trois familles, dont aucune ligne n'est référencée par une autre
+relation.
+
+- Les **tables de jointure et d'affectation** : `person_organization`,
+  `specimen_parents`, `transformationbatch_inputseries`, `bundle_series`,
+  `dataset_resource`, `KeywordAssignment`, `KeywordRequirement`. Leurs lignes se
+  suppriment physiquement ; l'acte qui les a consommées reste tracé ailleurs.
+  Deux cas restent ouverts et ne sont pas tranchés ici : `person_organization`
+  (M11, sa temporalité est en question) et `transferfunctionset_function`, qui
+  porte déjà `validFrom`/`validTo` et dont M14 soutient qu'elle encode de
+  l'histoire, donc qu'elle ne doit pas être supprimable.
+- Les **tables de valeurs**, les points eux-mêmes : `Observation`,
+  `ValidatedObservation`, `AnalysisObservation`, `Transformation`,
+  `TransferFunctionPoint`, `TransferFunctionParameter`, `CalibrationParameter`.
+  Corriger une valeur est un acte sur la donnée, pas le retrait d'un objet.
+- `ControlObservation`, pour une raison qui lui est propre : c'est un constat
+  scientifique figé une fois enregistré, au même titre qu'une ligne
+  `Observation`. Rien ne la rend jamais obsolète au sens où une station ou un jeu
+  de barème peuvent l'être. M10 reste ouvert sur la conséquence : une ligne
+  saisie par erreur n'a aujourd'hui aucune sortie.
+
 `Specimen`, à l'inverse, est un objet physique réel (un flacon, un prélèvement)
-qui peut être détruit ou épuisé : il porte `status`, malgré sa parenté avec les
-constats figés.
-
-Tables avec `status` (mécanisme natif) : Observatory, Facility, Site, Station, Sensor,
-Actuator, Sampler, Platform, Kit, Deployment, Datastream, ObservationBatch, ValidationBatch, SamplingBatch, PreparationBatch, AnalysisBatch, CalibrationBatch,
-TransferFunction, TransferFunctionBatch, TransformationBatch,
-TransformedTimeSeries, TimeSeries, Project, Algorithm, TransferFunctionSet,
-Dataset, Memory, Identifier, Specimen.
-
-Tables avec `archivedAt` (ajout dédié) : Person, Machine, Service, Organization, Unit,
-Procedure, KeywordType, Keyword, License, Location, FeatureOfInterest, Bundle,
-Property (qui a déjà `status=accepted|deprecated|proposed`).
-
-Tables datées, `validTo` fait foi (pas d'`archivedAt` en plus) :
-`HistoricalLocation`, `HistoricalProject`, `Responsibility`, `TimeSeriesSource`.
+qui peut être détruit ou épuisé. Les deux axes s'y lisent bien : son `status`
+(`active`, `discarded`) dit l'état du flacon, son `archivedAt` dit que la ligne
+n'aurait pas dû être saisie.
 
 
 <div class="page-break"></div>
@@ -759,6 +791,7 @@ Identifier, KeywordAssignment
 | `sourceProperty` | 0..1 →Prop  | Variable source pour les dérivées      | → Property (ex: "Q" pour "QJXA")               |
 | `origin`         | 0..1        | Mode de production                     | `observed` \| `derived`                        |
 | `status`         | 1           | Statut géré par les curateurs          | `accepted` \| `deprecated` \| `proposed`       |
+| `archivedAt`     | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"                 |
 
 ---
 
@@ -877,7 +910,7 @@ Application au modèle actuel (tous en SQL) :
 - Discriminants TPC : `agentType`, `anchorType`, `resourceType`, `seriesType`,
   `systemType`. Une valeur de plus = une cible de FK polymorphe de
   plus = du code de résolution. Restent SQL.
-- États et qualité : `status` (toutes entités), `qualityFlag`. Machines à états
+- États et qualité : `status` (états métier), `qualityFlag`. Machines à états
   sur lesquelles reposent filtres et transitions. Restent SQL.
 - Comportementaux fermés : `depthReference`, `origin`, `acquisitionType`,
   `transmissionMode`, `validationMode`, `temporalRegularity` (conditionne la
@@ -1141,7 +1174,7 @@ Observatory, Site, Station, Sensor, Actuator, Sampler, Platform, Kit, TimeSeries
 | `codeSource`   | 1           | Système ou organisme émetteur       | "SANDRE" \| "TheiaOZCAR" \| "NERC" \| "DataCite" \| "ROR" \| "PIDINST"        |
 | `resourceType` | 1           | Type de ressource ciblée            | `Observatory` \| `Site` \| `Station` \| `Facility` \| `Sensor` \| `Actuator` \| `Sampler` \| `Platform` \| `Kit` \| `TimeSeries` \| `TransformedTimeSeries` \| `Person` \| `Organization` \| `Specimen` \| `Property` \| `Procedure` \| `FeatureOfInterest` \| `Project` \| `TransferFunction` \| `TransferFunctionSet` \| `Bundle` \| `Dataset` \| `Datastream` \| `Algorithm` |
 | `resourceId`   | 1           | UUID de la ressource ciblée         | uuid                                                                          |
-| `status`       | 1           | État de l'identifiant               | `active` \| `archived`                                                        |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"                                                |
 
 
 <div class="page-break"></div>
@@ -1299,6 +1332,7 @@ HistoricalLocation, HistoricalProject, Responsibility, Identifier, Memory, Keywo
 | `endDate`     | 0..1        | Date de fin, null si actif          | null                                     |
 | `status`      | 1           | État de l'observatoire              | `active` \| `inactive` \| `discontinued` |
 | `url`         | 0..1        | Site web du réseau                  | "https://..."                            |
+| `archivedAt`  | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"           |
 
 ---
 
@@ -1344,6 +1378,7 @@ HistoricalLocation, Responsibility, Identifier, Memory, KeywordAssignment
 | `description` | 0..1        | Description                         | "Laboratoire de chimie des eaux"         |
 | `location`    | 0..1 →Loc   | Emprise ou point géographique       | → Location                               |
 | `status`      | 1           | État de la facility                 | `active` \| `inactive` \| `discontinued` |
+| `archivedAt`  | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"           |
 
 ---
 
@@ -1431,6 +1466,7 @@ HistoricalLocation, HistoricalProject, Responsibility, Identifier, Memory, Keywo
 | `featureOfInterest` | 0..1 →FOI   | FOI ultime - entité réelle observée    | → FeatureOfInterest                      |
 | `installationDate`  | 0..1        | Date d'installation                    | "1997-01-14"                             |
 | `status`            | 1           | État de la station                     | `active` \| `inactive` \| `discontinued` |
+| `archivedAt`        | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"           |
 
 ---
 
@@ -1577,6 +1613,7 @@ Memory, Responsibility, Identifier, KeywordAssignment
 | `encodingType`           | 1           | Type d'encodage STA de la description  | "application/pdf" \| URI            |
 | `metadata`               | 0..1        | URI de la fiche technique              | "https://..."                       |
 | `status`                 | 1           | État de l'objet physique               | `active` \| `inactive` \| `retired` |
+| `archivedAt`             | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"      |
 
 ---
 
@@ -1626,6 +1663,7 @@ Memory, Responsibility, Identifier, KeywordAssignment
 | `inventoryNumber` | 0..1        | Numéro d'inventaire propriétaire    | "INRAE-RIV-08801"                   |
 | `metadata`        | 0..1        | URI de la fiche technique           | "https://..."                       |
 | `status`          | 1           | État de l'objet physique            | `active` \| `inactive` \| `retired` |
+| `archivedAt`      | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"      |
 
 ---
 
@@ -1676,6 +1714,7 @@ Memory, Responsibility, Identifier, KeywordAssignment
 | `volume`             | 0..1        | Contenance en litres                | "1.0"                                 |
 | `preservationMethod` | 0..1        | Méthode de conservation             | "acidification HNO3" \| "congélation" |
 | `status`             | 1           | État de l'objet physique            | `active` \| `inactive` \| `retired`   |
+| `archivedAt`         | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"        |
 
 ---
 
@@ -1719,6 +1758,7 @@ Memory, Responsibility, Identifier, KeywordAssignment
 | `serialNumber`    | 0..1        | Numéro de série fabricant           | "WIMO-2019-07"                      |
 | `inventoryNumber` | 0..1        | Numéro d'inventaire propriétaire    | "INRAE-RIV-BUOY07"                  |
 | `status`          | 1           | État de l'objet physique            | `active` \| `inactive` \| `retired` |
+| `archivedAt`      | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"      |
 
 ---
 
@@ -1759,6 +1799,7 @@ Memory, Responsibility, Identifier, KeywordAssignment
 | `name`        | 1           | Nom descriptif                      | "Kit prélèvement berge Yzeron"      |
 | `description` | 0..1        | Description libre du regroupement   | "Seau, tamis, pelle pour MES"       |
 | `status`      | 1           | État du regroupement                | `active` \| `inactive` \| `retired` |
+| `archivedAt`  | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"      |
 ---
 
 ## Deployment
@@ -1806,8 +1847,9 @@ Memory, Identifier, HistoricalLocation
 | `deploymentDepth`  | 0..1        | Profondeur nominale de l'objet dans ce Deployment  | "-1.5"                                                     |
 | `depthReference`   | 0..1        | Référence de profondeur                            | `surface_relative` \| `bottom_relative` \| `absolute_elevation` |
 | `validFrom`        | 1           | Début du déploiement                               | "2020-06-01T00:00:00Z"                                     |
-| `validTo`          | 0..1        | Fin, null si actif                                 | null                                                       |
-| `status`           | 1           | État du déploiement                                | `active` \| `inactive` \| `removed`                        |
+| `validTo`          | 0..1        | Fin du déploiement, null si en cours               | null                                                       |
+| `status`           | 1           | État du déploiement                                | `active` \| `inactive`                                     |
+| `archivedAt`       | 0..1        | Horodatage d'archivage logique                     | null \| "2024-01-01T00:00:00Z"                             |
 
 
 <div class="page-break"></div>
@@ -1884,6 +1926,7 @@ TimeSeriesSource (datastream), Observation (datastream)
 | `status`               | 1           | État du flux                              | `active` \| `inactive` \| `closed`                              |
 | `license`              | 1 →Lic      | Licence des données                       | → License                                                       |
 | `transmissionMode`     | 0..1        | Mode d'arrivée des données dans BDOH      | `auto` \| `manual`                                              |
+| `archivedAt`           | 0..1        | Horodatage d'archivage logique            | null \| "2024-01-01T00:00:00Z"                                  |
 
 ---
 
@@ -1930,7 +1973,7 @@ CalibrationParameter (calibrationBatch)
 | `certificate`       | 0..1        | Référence du certificat de calibration | "CERT-2024-COND-017"                |
 | `calibratedAt`      | 1           | Date et heure de la calibration        | "2024-01-15T10:00:00Z"              |
 | `comment`           | 0..1        | Commentaire libre                      |                                     |
-| `status`            | 1           | État du batch                          | `active` \| `archived`              |
+| `archivedAt`        | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"      |
 
 ---
 
@@ -1995,6 +2038,7 @@ Observation (batch)
 | `source`     | 0..1        | Origine des données (centrale, fichier...) | "centrale YZR-D610" \| "https://..." |
 | `status`     | 1           | État de l'import                           | `pending` \| `done` \| `failed`      |
 | `comment`    | 0..1        | Commentaire libre                          |                                      |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique             | null \| "2024-01-01T00:00:00Z"       |
 
 ---
 
@@ -2166,6 +2210,7 @@ HistoricalProject, Responsibility, Identifier, Memory, KeywordAssignment
 | `license`              | 1 →Lic      | Licence des données                            | → License                                                  |
 | `validationFrequency`  | 0..1        | Fréquence de validation auto (ISO 8601)        | "PT15M" \| "P1D" \| "P1W"                                  |
 | `validationMode`       | 0..1        | Mode de validation                             | `auto` \| `manual`                                         |
+| `archivedAt`           | 0..1        | Horodatage d'archivage logique                 | null \| "2024-01-01T00:00:00Z"                             |
 
 ---
 
@@ -2222,6 +2267,7 @@ ValidatedObservation (validationBatch)
 | `validationLogUrl` | 0..1        | URI vers le log externe (Wiski...)  | "https://wiski.inrae.fr/log-2024-q1.csv" |
 | `status`           | 1           | État du batch                       | `pending` \| `validated` \| `rejected`   |
 | `comment`          | 0..1        | Commentaire libre sur la session    | "Validation Q1 2024 après crue janvier"  |
+| `archivedAt`       | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"           |
 
 ---
 
@@ -2389,7 +2435,7 @@ Specimen (samplingBatch)
 | `collectedFrom` | 1           | Début du prélèvement ou pose du préleveur           | "2024-03-15T09:00:00Z"               |
 | `collectedTo`   | 0..1        | Fin ou récupération du préleveur (null si ponctuel) | "2024-03-15T09:30:00Z"               |
 | `comment`       | 0..1        | Commentaire libre sur la sortie                     |                                      |
-| `status`        | 1           | État du batch                                       | `active` \| `archived`               |
+| `archivedAt`    | 0..1        | Horodatage d'archivage logique                      | null \| "2024-01-01T00:00:00Z"       |
 
 ---
 
@@ -2432,7 +2478,7 @@ Specimen (preparationBatch)
 | `deployment`          | 0..1 →Dep   | Déploiement de l'appareil de préparation | → Deployment                   |
 | `preparationDateTime` | 1           | Date et heure de la préparation          | "2024-03-15T14:00:00Z"         |
 | `comment`             | 0..1        | Commentaire libre                        |                                |
-| `status`              | 1           | État du batch                            | `active` \| `archived`         |
+| `archivedAt`          | 0..1        | Horodatage d'archivage logique           | null \| "2024-01-01T00:00:00Z" |
 
 ---
 
@@ -2482,7 +2528,7 @@ AnalysisObservation (analysisBatch)
 | `sensor`           | 0..1 →Dep   | Déploiement de l'appareil analytique        | → Deployment (systemType=Sensor) |
 | `analysisDateTime` | 1           | Date et heure de l'analyse                  | "2024-03-14T14:00:00Z"           |
 | `comment`          | 0..1        | Commentaire libre sur la session            |                                  |
-| `status`           | 1           | État du batch                               | `active` \| `archived`           |
+| `archivedAt`       | 0..1        | Horodatage d'archivage logique              | null \| "2024-01-01T00:00:00Z"   |
 
 ---
 
@@ -2620,21 +2666,22 @@ ValidatedObservation (specimen), ControlObservation (specimen), Observation (spe
   30cm), distincte de la FOI de Station (la rivière en général).
 
 
-| Champ                 | Cardinalité | Définition                                             | Valeurs possibles             |
-|-----------------------|-------------|--------------------------------------------------------|-------------------------------|
-| `id`                  | 1           | Identifiant technique, clé primaire                    | uuid                          |
-| `samplingBatch`       | 0..1 →SBat  | Prélèvement d'origine (exclusif avec preparationBatch) | → SamplingBatch               |
-| `preparationBatch`    | 0..1 →PBat  | Préparation d'origine (exclusif avec samplingBatch)    | → PreparationBatch            |
-| `phenomenonTimeStart` | 1           | Début de la fenêtre propre à ce Specimen               | "2024-03-15T09:30:00Z"        |
-| `phenomenonTimeEnd`   | 0..1        | Fin de la fenêtre (null si prélèvement ponctuel)       | "2024-03-15T10:30:00Z"        |
-| `foi`                 | 0..1 →FOI   | FOI proximate : ce qui a été échantillonné             | → FeatureOfInterest           |
-| `depth`               | 0..1        | Profondeur de prélèvement en mètres                    | "0.30"                        |
-| `volume`              | 0..1        | Volume prélevé en litres                               | "1.0"                         |
-| `filtrationOnSite`    | 0..1        | Filtration effectuée sur le terrain                    | `true` \| `false`             |
-| `filtrationThreshold` | 0..1        | Seuil de filtration en µm                              | "0.45"                        |
-| `location`            | 0..1 →Loc   | Position exacte si différente de l'ancre du batch      | → Location                    |
-| `condition`           | 0..1        | Observations terrain libres                            | "turbidité élevée, eau brune" |
-| `status`              | 1           | État physique de l'échantillon                         | `active` \| `discarded`       |
+| Champ                 | Cardinalité | Définition                                             | Valeurs possibles              |
+|-----------------------|-------------|--------------------------------------------------------|--------------------------------|
+| `id`                  | 1           | Identifiant technique, clé primaire                    | uuid                           |
+| `samplingBatch`       | 0..1 →SBat  | Prélèvement d'origine (exclusif avec preparationBatch) | → SamplingBatch                |
+| `preparationBatch`    | 0..1 →PBat  | Préparation d'origine (exclusif avec samplingBatch)    | → PreparationBatch             |
+| `phenomenonTimeStart` | 1           | Début de la fenêtre propre à ce Specimen               | "2024-03-15T09:30:00Z"         |
+| `phenomenonTimeEnd`   | 0..1        | Fin de la fenêtre (null si prélèvement ponctuel)       | "2024-03-15T10:30:00Z"         |
+| `foi`                 | 0..1 →FOI   | FOI proximate : ce qui a été échantillonné             | → FeatureOfInterest            |
+| `depth`               | 0..1        | Profondeur de prélèvement en mètres                    | "0.30"                         |
+| `volume`              | 0..1        | Volume prélevé en litres                               | "1.0"                          |
+| `filtrationOnSite`    | 0..1        | Filtration effectuée sur le terrain                    | `true` \| `false`              |
+| `filtrationThreshold` | 0..1        | Seuil de filtration en µm                              | "0.45"                         |
+| `location`            | 0..1 →Loc   | Position exacte si différente de l'ancre du batch      | → Location                     |
+| `condition`           | 0..1        | Observations terrain libres                            | "turbidité élevée, eau brune"  |
+| `status`              | 1           | État physique de l'échantillon                         | `active` \| `discarded`        |
+| `archivedAt`          | 0..1        | Horodatage d'archivage logique                         | null \| "2024-01-01T00:00:00Z" |
 
 ## specimen_parents
 > Jointure : les Specimens parents d'un Specimen enfant produit par préparation (filiation, éventuellement composite).
@@ -2723,6 +2770,7 @@ Responsibility, Identifier, Memory
 | `acquisitionStart`  | 0..1        | Début de la période d'acquisition               | "2023-06-01"                           |
 | `acquisitionEnd`    | 0..1        | Fin de la période d'acquisition                 | "2023-11-30"                           |
 | `status`            | 1           | État de la fonction                             | `active` \| `inactive` \| `deprecated` |
+| `archivedAt`        | 0..1        | Horodatage d'archivage logique                  | null \| "2024-01-01T00:00:00Z"         |
 
 ---
 
@@ -2823,6 +2871,7 @@ TransferFunctionPoint (batch)
 | `logUrl`           | 0..1        | Référence externe (export BaRatin..)   | "https://..."                   |
 | `status`           | 1           | État du batch                          | `pending` \| `done` \| `failed` |
 | `comment`          | 0..1        | Commentaire libre                      |                                 |
+| `archivedAt`       | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"  |
 
 ---
 
@@ -2857,8 +2906,8 @@ transferfunctionset_function (les TF composant le jeu, avec leur période d'appl
 | `description` | 0..1        | Description libre                      |                                      |
 | `anchorType`  | 1           | Type d'ancrage géographique            | `Observatory` \| `Site` \| `Station` |
 | `anchorId`    | 1           | UUID de l'Observatory, Site ou Station | uuid                                 |
-| `status`      | 1           | État du jeu                            | `active` \| `archived`               |
 | `comment`     | 0..1        | Justification du choix                 | "nouveau jaugeage après crue"        |
+| `archivedAt`  | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"       |
 
 ---
 
@@ -2940,6 +2989,7 @@ Identifier, Responsibility, KeywordAssignment
 | `version`        | 0..1        | Tag de release git, informatif (texte libre)    | "v2.1.0"                                 |
 | `status`         | 1           | État de la version                              | `active` \| `superseded` \| `deprecated` |
 | `supersededBy`   | 0..1 →Algo  | Version qui remplace cette ligne, si superseded | → Algorithm                              |
+| `archivedAt`     | 0..1        | Horodatage d'archivage logique                  | null \| "2024-01-01T00:00:00Z"           |
 
 ---
 
@@ -2980,6 +3030,7 @@ Transformation (transformationBatch)
 | `validTo`               | 0..1        | Fin de la période calculée          | null                            |
 | `status`                | 1           | État du batch                       | `pending` \| `done` \| `failed` |
 | `comment`               | 0..1        | Commentaire libre                   |                                 |
+| `archivedAt`            | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"  |
 
 ---
 
@@ -3095,6 +3146,7 @@ Identifier, Memory, KeywordAssignment
 | `recalculationMode`       | 1           | Déclenchement du recalcul              | `auto` \| `manual`                                              |
 | `status`                  | 1           | État de la série                       | `active` \| `inactive` \| `discontinued`                        |
 | `license`                 | 1 →Lic      | Licence des données                    | → License                                                       |
+| `archivedAt`              | 0..1        | Horodatage d'archivage logique         | null \| "2024-01-01T00:00:00Z"                                  |
 
 
 <div class="page-break"></div>
@@ -3176,6 +3228,7 @@ Responsibility, Identifier, Memory
 | `endDate`     | 0..1        | Fin du projet, null si actif             | "2024-12-31"                            |
 | `status`      | 1           | État du projet                           | `planned` \| `active` \| `completed`    |
 | `url`         | 0..1        | Site web du projet                       | "https://..."                           |
+| `archivedAt`  | 0..1        | Horodatage d'archivage logique           | null \| "2024-01-01T00:00:00Z"          |
 
 ---
 
@@ -3234,14 +3287,15 @@ KeywordAssignment
   Filtrer "tous les Bundles d'un observatoire" passe par cette requête, pas par
   un champ direct.
 
-| Champ        | Cardinalité | Définition                               | Valeurs possibles                    |
-|--------------|-------------|------------------------------------------|--------------------------------------|
-| `id`         | 1           | Identifiant technique, clé primaire      | uuid                                 |
-| `name`       | 1           | Titre éditorial (= DataCite Title)       | "Qualité eau Saône 2024"             |
-| `abstract`   | 0..1        | Description longue (= DataCite Abstract) | texte libre                          |
-| `coverImage` | 0..1        | URL d'une illustration pour les portails | "https://..."                        |
-| `license`    | 1 →Lic      | Licence des données du bundle            | → License                            |
-| `status`     | 1           | État éditorial                           | `draft` \| `published` \| `archived` |
+| Champ        | Cardinalité | Définition                               | Valeurs possibles              |
+|--------------|-------------|------------------------------------------|--------------------------------|
+| `id`         | 1           | Identifiant technique, clé primaire      | uuid                           |
+| `name`       | 1           | Titre éditorial (= DataCite Title)       | "Qualité eau Saône 2024"       |
+| `abstract`   | 0..1        | Description longue (= DataCite Abstract) | texte libre                    |
+| `coverImage` | 0..1        | URL d'une illustration pour les portails | "https://..."                  |
+| `license`    | 1 →Lic      | Licence des données du bundle            | → License                      |
+| `status`     | 1           | État éditorial                           | `draft` \| `published`         |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique           | null \| "2024-01-01T00:00:00Z" |
 
 ---
 
@@ -3295,6 +3349,7 @@ dataset_resource (les ressources BDOH incluses dans l'export)
 | `repositoryUrl`         | 0..1        | URL du dépôt sur l'entrepôt externe           | "https://entrepot.../dataset/123" |
 | `sourceBundle`          | 0..1 →Bun   | Bundle d'origine si l'export en provient      | → Bundle                          |
 | `status`                | 1           | État du reçu d'export                         | `active` \| `superseded`          |
+| `archivedAt`            | 0..1        | Horodatage d'archivage logique                | null \| "2024-01-01T00:00:00Z"    |
 
 ---
 
@@ -3349,4 +3404,4 @@ Observatory, Site, Station, Facility, Sensor, Actuator, Sampler, Platform, Kit, 
 | `mediaUrl`     | 0..*        | Photos ou documents associés (S3)   | "https://storage.obs.fr/memories/2014-lame.jpg"                               |
 | `agentType`    | 0..1        | Type d'agent auteur de la note      | `Person` \| `Service`                                                         |
 | `agentId`      | 0..1        | UUID de la Person ou Service        | uuid                                                                          |
-| `status`       | 1           | État de la note                     | `active` \| `archived`                                                        |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"                                                |

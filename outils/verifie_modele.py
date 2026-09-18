@@ -4,7 +4,7 @@
 Usage :
     verifie_modele.py [--racine DOSSIER] [--modele FICHIER]
 
-Cinq controles. Aucun ne juge le fond : ils verifient seulement que le modele
+Six controles. Aucun ne juge le fond : ils verifient seulement que le modele
 dit la meme chose partout ou il se cite lui-meme.
 
   1. FK sans cible        une colonne "-> X" ou X n'est pas une entite du modele
@@ -16,8 +16,14 @@ dit la meme chose partout ou il se cite lui-meme.
                           l'index de son pattern, ou l'inverse
   5. renvoi de fichier    un `fichier.md` cite entre accents graves qui n'existe
                           nulle part dans le depot
+  6. cycle de vie         une entite sans mecanisme de cycle de vie et sans
+                          exemption ecrite, une table datee qui en cumule deux,
+                          ou un `status` qui contient une valeur d'archivage
+                          (ADR-066, deux axes separes)
 
-Les domaines de reference et les index de patterns ne sont PAS codes en dur :
+Les domaines de reference, les index de patterns, les tables fermees par
+validTo, les exemptions et les valeurs d'archivage interdites ne sont PAS codes
+en dur :
 ils sont lus dans le modele lui-meme, qui reste la seule source de verite. Le
 jour ou un domaine change, l'outil suit sans etre modifie.
 
@@ -132,6 +138,36 @@ def index_patterns(lignes):
     return out
 
 
+def cycle_de_vie(lignes):
+    """Lit la doctrine de cycle de vie DANS la section Suppression logique.
+
+    Trois listes, ecrites en clair dans le modele, jamais ici :
+      - les tables fermees par validTo      ("Fermees par `validTo` : ...")
+      - les valeurs interdites dans status  ("Valeurs interdites dans un ...")
+      - les exemptions                      (les puces sous "**Exemptions**")
+    """
+    texte = "\n".join(lignes)
+    m = re.search(r"Fermées par `validTo`\s*:([^.]*)", texte)
+    datees = set(re.findall(r"`(\w+)`", m.group(1))) if m else set()
+    m = re.search(r"Valeurs interdites dans un `status`[^:]*:([^\n]*)", texte)
+    interdites = set(re.findall(r"`(\w+)`", m.group(1))) if m else set()
+
+    exemptes, dedans, commence = set(), False, False
+    for l in lignes:
+        if l.startswith("**Exemptions**"):
+            dedans = True
+            continue
+        if not dedans:
+            continue
+        if l.startswith("-"):
+            commence = True          # la premiere puce ouvre la liste
+        elif commence and l.strip() and not l.startswith(" "):
+            break                    # un paragraphe ordinaire la referme
+        if commence:
+            exemptes.update(re.findall(r"`(\w+)`", l))
+    return datees, interdites, exemptes
+
+
 # ---------------------------------------------------------------- controles
 
 def controle(racine, chemin_modele):
@@ -189,6 +225,34 @@ def controle(racine, chemin_modele):
                 ecarts.append(("index de pattern", chemin_modele, d["ligne"],
                                f"{e} porte {disc} mais ne figure pas dans "
                                f"l'index de son pattern"))
+
+    # 6. cycle de vie de l'enregistrement (ADR-066)
+    datees, interdites, exemptes = cycle_de_vie(lignes)
+    for e, d in sorted(ents.items()):
+        if not d["cols"]:
+            continue
+        a_archive = "archivedAt" in d["cols"]
+        a_validto = "validTo" in d["cols"]
+        if e in datees:
+            if not a_validto:
+                ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
+                               f"{e} est annoncée fermée par validTo, mais sa "
+                               f"table n'a pas cette colonne"))
+            if a_archive:
+                ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
+                               f"{e} est fermée par validTo et porte aussi "
+                               f"archivedAt : deux mécanismes sur la même table"))
+        elif not a_archive and e not in exemptes:
+            ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
+                           f"{e} n'a ni archivedAt ni exemption écrite dans "
+                           f"la section Suppression logique"))
+        st = d["cols"].get("status")
+        if st:
+            mauvaises = sorted(set(re.findall(r"`(\w+)`", st["valeurs"])) & interdites)
+            if mauvaises:
+                ecarts.append(("cycle de vie", chemin_modele, st["ligne"],
+                               f"{e}.status accepte {mauvaises}, valeur "
+                               f"d'archivage interdite : c'est l'autre axe"))
 
     # 5. renvoi de fichier
     #
@@ -249,7 +313,7 @@ def main():
     for t, f, l, msg in ecarts:
         par_type.setdefault(t, []).append((f, l, msg))
     for t in ("FK sans cible", "FK fantôme", "domaine TPC",
-              "index de pattern", "renvoi de fichier"):
+              "index de pattern", "cycle de vie", "renvoi de fichier"):
         if t not in par_type:
             continue
         print(f"{t} ({len(par_type[t])})")

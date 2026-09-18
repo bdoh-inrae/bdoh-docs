@@ -107,7 +107,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Quinze constats de l'audit de juillet, pas encore instruits               | -        | -      |
+| audit | Onze constats de l'audit de juillet, pas encore instruits                 | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -504,8 +504,21 @@ Deux faits distincts, dont un seul est purement documentaire :
    liste doit donc être réécrite après M14, pas avant, sous peine de graver une
    exemption que M14 conteste.
 
-**Conclusion.** Le point 1 se corrige tout de suite. Le point 2 attend M14
-(passe 2 du plan). Le fond de l'exemption des jointures relève de S4.
+**Conclusion.** Le point 1 se corrige tout de suite. Le point 2 attend M14. Le
+fond de l'exemption des jointures relève de S4.
+
+**Avancement au 18 septembre 2026.** Le point 1 est réglé : la réécriture de la
+section *Suppression logique* par ADR-066 a fait disparaître la mention de
+`specimen_deployment`, qui n'existe plus nulle part dans le modèle. La liste des
+exemptées y nomme désormais les jointures réellement présentes, et dit
+explicitement que `person_organization` (M11) et `transferfunctionset_function`
+(M14) ne sont pas tranchées. Le point 2 reste donc ouvert, comme prévu.
+
+**Trouvé en passant, à instruire avec ce constat.** `bundle_series` est absente
+de l'index des *Tables de jointure explicites*, alors que D4 se déclare résolue
+le 14 août 2026 sur exactement ce point. Soit la correction n'a jamais été
+écrite, soit elle a été perdue. Le tableau ci-dessus dit "oui" pour
+`bundle_series` dans la colonne index : il se trompe.
 
 ## D14. Les domaines `resourceType` divergent des index *Utilisé par*
 
@@ -801,32 +814,6 @@ par `Identifier`, la note de Person renvoie au critère Identifier/Keyword.
 Même logique déjà appliquée partout ailleurs, aucune raison écrite de
 l'exception.
 
-## C8. Index de suppression logique divergent des tables
-
-Deux divergences vérifiées entre la section *Suppression logique* et les
-tableaux d'entités : `Site` est listé dans les tables à `status` mais son
-tableau ne porte que `archivedAt` ; `Bundle` est listé dans les tables à
-`archivedAt` mais son tableau ne porte que `status` (draft, published,
-archived). L'un des deux se trompe dans chaque cas. Noter que la valeur
-`archived` du status de Bundle fait doublon conceptuel avec un éventuel
-`archivedAt` : voir S6 pour le fond. Piste : corriger l'index (probablement
-Site vers la liste archivedAt, Bundle vers la liste status), et profiter de
-la passe pour regénérer l'index depuis les tableaux plutôt que l'inverse.
-
-## C9. `Deployment` cumule status et validFrom/validTo
-
-La règle de la section *Suppression logique* dit "jamais deux mécanismes à
-la fois sur la même table", et classe les tables datées comme fermées par
-`validTo`. Or `Deployment` porte à la fois `validFrom`/`validTo` (fin du
-déploiement) et `status` (active, inactive, removed), listé dans les tables
-à status. Les sémantiques se recouvrent : un déploiement terminé a-t-il
-validTo non-null, status=removed, ou les deux, et que signifie leur
-désaccord ? Piste : soit supprimer `status` (validTo ferme, comme
-Responsibility), soit le garder avec une sémantique disjointe écrite
-(par exemple status=inactive pour une interruption temporaire sans fin de
-déploiement), auquel cas la doctrine "jamais deux" doit être amendée (voir
-S6, dont c'est un cas).
-
 ## C10. Scope d'unicité de `Deployment.code` incompatible avec son ancrage
 
 Les scopes déclarent "Deployment unique par Station", mais `Deployment` peut
@@ -856,18 +843,6 @@ règle : soit c'est un tableau PostgreSQL (TEXT[] ou JSONB) et il faut
 l'écrire (cardinalité 0..1, type array documenté), soit c'est une table
 fille `MemoryMedia` à créer. Le type array est probablement suffisant
 (les URLs ne sont référencées par rien), mais il faut le dire.
-
-## C15. Vocabulaire `status` hétérogène dans la famille Batch
-
-Les batchs revendiquent "même famille, même pattern", mais leurs status
-divergent sans raison écrite : `pending|done|failed` (ObservationBatch,
-TransformationBatch, TransferFunctionBatch), `pending|validated|rejected`
-(ValidationBatch), `active|archived` (AnalysisBatch). Le cas AnalysisBatch
-est le plus étrange : son status est un mécanisme d'archivage, pas un état
-d'exécution, alors que ses frères portent un état d'exécution. Piste :
-harmoniser sur `pending|done|failed` partout où le batch est un acte qui
-s'exécute, et traiter l'archivage par le mécanisme de suppression logique
-prévu pour la table (ce qui rejoint S6 : deux axes distincts).
 
 ## C16. Notes "code unique par Station" contre scope "unique par ancre"
 
@@ -938,42 +913,6 @@ justes (stockées), mais le journal de méthode (ADR-054) devient mensonger.
 Piste : traiter cette jointure comme une association datée à part entière
 (fermeture par validTo, pas de suppression physique), exception écrite à
 l'exemption des jointures. Cohérent avec l'esprit de S4.
-
-## S6. État métier et cycle de vie de l'enregistrement : deux axes confondus
-
-Quatre anomalies de cet audit (C8, C9, C15, et le cas Property déjà signalé
-en creux par la parenthèse de la section *Suppression logique*) ont la même
-racine : la doctrine actuelle traite `status` comme un mécanisme unique
-alors qu'il porte, selon les tables, deux choses différentes :
-
-- un **état métier**, fait scientifique ou éditorial sur l'objet : Property
-  proposed/accepted/deprecated, Project planned/active/completed, Observatory
-  active/discontinued, Bundle draft/published, System active/retired ;
-- un **cycle de vie de l'enregistrement**, fait administratif sur la ligne :
-  cette ligne est-elle encore une donnée vivante de la base, ou une erreur de
-  saisie, un doublon, un objet retiré de la circulation.
-
-La règle "un seul mécanisme par table" est juste quand status porte le
-second sens. Elle produit des impasses quand status porte le premier : un
-Project `completed` est un état métier normal, pas un archivage, et un
-Project créé par erreur n'a aucune sortie ; même chose pour une Property
-`accepted` saisie en doublon. Les tables où les deux besoins coexistent
-finissent par cumuler les deux mécanismes en contrebande (Property annoncée
-avec status et archivedAt, Deployment avec status et validTo, Bundle avec un
-status qui contient `archived`).
-
-Piste : un ADR court qui pose la distinction et la règle en trois lignes :
-(1) toute entité référencée porte un et un seul mécanisme de cycle de vie
-(archivedAt, ou validTo pour les datées) ; (2) `status` est réservé aux
-états métier et ses valeurs ne doivent plus contenir de valeur d'archivage
-(retirer `archived` de Bundle et Dataset, `deprecated` reste métier sur
-Property et Algorithm car c'est un fait de curation, pas un retrait) ; (3)
-les deux colonnes peuvent coexister sans double vérité puisqu'elles ne
-parlent pas du même fait. Cela résout C8, C9 et C15 par le fond plutôt que
-cas par cas, au prix d'une passe d'harmonisation sur une dizaine de tables.
-L'alternative (conserver la doctrine actuelle et traiter chaque collision
-comme une exception documentée) est défendable mais accumulera les notes
-d'exception.
 
 # Constats soldés
 
@@ -1054,6 +993,76 @@ garantie. Reste SQL, comme `aggregationStatistic` et `Procedure.type`.
 Signalé en passant, non traité : `Keyword.thesaurus` a une odeur similaire
 (petite liste apparemment fermée) mais l'enjeu est mineur, purement informatif,
 sans garantie d'identité à protéger. Pas un point à part entière.
+
+## C8. Index de suppression logique divergent des tables (clos)
+
+Deux divergences vérifiées entre la section *Suppression logique* et les
+tableaux d'entités : `Site` est listé dans les tables à `status` mais son
+tableau ne porte que `archivedAt` ; `Bundle` est listé dans les tables à
+`archivedAt` mais son tableau ne porte que `status` (draft, published,
+archived). L'un des deux se trompe dans chaque cas. Noter que la valeur
+`archived` du status de Bundle fait doublon conceptuel avec un éventuel
+`archivedAt` : voir S6 pour le fond. Piste : corriger l'index (probablement
+Site vers la liste archivedAt, Bundle vers la liste status), et profiter de
+la passe pour regénérer l'index depuis les tableaux plutôt que l'inverse.
+
+**Résolution.** Résolu le 18 septembre 2026 par ADR-066, en supprimant
+l'index plutôt qu'en le corrigeant. Les divergences étaient trois et non deux :
+`Site` (listée à status, tableau à archivedAt), `Bundle` (listée à archivedAt,
+tableau à status) et `Property` (listée à archivedAt, tableau sans la colonne).
+La section *Suppression logique* ne liste plus les tables par mécanisme : les
+tableaux d'entités en sont l'unique source, et `verifie_modele.py` contrôle la
+règle directement sur eux (contrôle 6, cycle de vie). Un index qui a divergé
+trois fois ne se corrige pas une quatrième ; il se remplace par un contrôle.
+
+
+## C9. `Deployment` cumule status et validFrom/validTo (clos)
+
+La règle de la section *Suppression logique* dit "jamais deux mécanismes à
+la fois sur la même table", et classe les tables datées comme fermées par
+`validTo`. Or `Deployment` porte à la fois `validFrom`/`validTo` (fin du
+déploiement) et `status` (active, inactive, removed), listé dans les tables
+à status. Les sémantiques se recouvrent : un déploiement terminé a-t-il
+validTo non-null, status=removed, ou les deux, et que signifie leur
+désaccord ? Piste : soit supprimer `status` (validTo ferme, comme
+Responsibility), soit le garder avec une sémantique disjointe écrite
+(par exemple status=inactive pour une interruption temporaire sans fin de
+déploiement), auquel cas la doctrine "jamais deux" doit être amendée (voir
+S6, dont c'est un cas).
+
+**Résolution.** Résolu par ADR-066, mais par l'autre bout que celui
+qu'annonçait la piste. Ce n'est pas `status` qui était en trop sur `Deployment`,
+c'est `validTo` qui n'y est pas un mécanisme de cycle de vie : `validFrom` et
+`validTo` y disent la durée du déploiement, une donnée de l'objet. Un déploiement
+terminé reste un fait vrai de la base, pas une ligne retirée. `Deployment` garde
+donc `validTo`, perd `removed` de son `status` (qui relevait de l'autre axe) et
+gagne `archivedAt`. Second cas identique trouvé en instruisant, que l'audit ne
+signalait pas : `TransformationBatch`, dont `validFrom`/`validTo` est la période
+calculée par le lot.
+
+
+## C15. Vocabulaire `status` hétérogène dans la famille Batch (clos)
+
+Les batchs revendiquent "même famille, même pattern", mais leurs status
+divergent sans raison écrite : `pending|done|failed` (ObservationBatch,
+TransformationBatch, TransferFunctionBatch), `pending|validated|rejected`
+(ValidationBatch), `active|archived` (AnalysisBatch). Le cas AnalysisBatch
+est le plus étrange : son status est un mécanisme d'archivage, pas un état
+d'exécution, alors que ses frères portent un état d'exécution. Piste :
+harmoniser sur `pending|done|failed` partout où le batch est un acte qui
+s'exécute, et traiter l'archivage par le mécanisme de suppression logique
+prévu pour la table (ce qui rejoint S6 : deux axes distincts).
+
+**Résolution.** Résolu par ADR-066. L'hétérogénéité recouvrait deux
+choses distinctes. Les quatre lots qui s'exécutent gardent un état d'exécution :
+`pending|done|failed`, et `pending|validated|rejected` sur `ValidationBatch`, dont
+la variante est assumée (le résultat d'une validation n'est pas "fait", c'est un
+verdict). Les quatre autres (`CalibrationBatch`, `SamplingBatch`,
+`PreparationBatch`, `AnalysisBatch`) n'avaient pas d'état d'exécution du tout :
+leur `active|archived` était `archivedAt` écrit en enum, avec la date en moins.
+Ils perdent `status` et gagnent `archivedAt`. Le cas `AnalysisBatch`, que l'audit
+trouvait le plus étrange, l'était exactement pour cette raison.
+
 
 ## C13. Colonnes en TitleCase contre la convention camelCase (clos)
 
@@ -1283,6 +1292,63 @@ l'export STA de la chaîne labo devient prioritaire.
 
 
  (clos)
+## S6. État métier et cycle de vie de l'enregistrement : deux axes confondus (clos)
+
+Quatre anomalies de cet audit (C8, C9, C15, et le cas Property déjà signalé
+en creux par la parenthèse de la section *Suppression logique*) ont la même
+racine : la doctrine actuelle traite `status` comme un mécanisme unique
+alors qu'il porte, selon les tables, deux choses différentes :
+
+- un **état métier**, fait scientifique ou éditorial sur l'objet : Property
+  proposed/accepted/deprecated, Project planned/active/completed, Observatory
+  active/discontinued, Bundle draft/published, System active/retired ;
+- un **cycle de vie de l'enregistrement**, fait administratif sur la ligne :
+  cette ligne est-elle encore une donnée vivante de la base, ou une erreur de
+  saisie, un doublon, un objet retiré de la circulation.
+
+La règle "un seul mécanisme par table" est juste quand status porte le
+second sens. Elle produit des impasses quand status porte le premier : un
+Project `completed` est un état métier normal, pas un archivage, et un
+Project créé par erreur n'a aucune sortie ; même chose pour une Property
+`accepted` saisie en doublon. Les tables où les deux besoins coexistent
+finissent par cumuler les deux mécanismes en contrebande (Property annoncée
+avec status et archivedAt, Deployment avec status et validTo, Bundle avec un
+status qui contient `archived`).
+
+Piste : un ADR court qui pose la distinction et la règle en trois lignes :
+(1) toute entité référencée porte un et un seul mécanisme de cycle de vie
+(archivedAt, ou validTo pour les datées) ; (2) `status` est réservé aux
+états métier et ses valeurs ne doivent plus contenir de valeur d'archivage
+(retirer `archived` de Bundle et Dataset, `deprecated` reste métier sur
+Property et Algorithm car c'est un fait de curation, pas un retrait) ; (3)
+les deux colonnes peuvent coexister sans double vérité puisqu'elles ne
+parlent pas du même fait. Cela résout C8, C9 et C15 par le fond plutôt que
+cas par cas, au prix d'une passe d'harmonisation sur une dizaine de tables.
+L'alternative (conserver la doctrine actuelle et traiter chaque collision
+comme une exception documentée) est défendable mais accumulera les notes
+d'exception.
+
+**Résolution.** Résolu le 18 septembre 2026, ADR-066 : les deux axes
+sont séparés, `status` porte l'état métier et ne contient plus jamais de valeur
+d'archivage, `archivedAt` (ou `validTo` quand la ligne est une période) porte le
+cycle de vie de l'enregistrement, et les deux coexistent sans double vérité.
+Trente tables touchées : vingt et une gagnent `archivedAt` en gardant leur
+`status`, sept perdent un `status` `active|archived` qui était `archivedAt`
+déguisé, deux valeurs d'enum disparaissent (`archived` sur `Bundle`, `removed`
+sur `Deployment`).
+
+Ce que l'instruction a ajouté au constat, qui visait juste mais court : les
+tables à `status` étaient trente et non "une dizaine" ; vingt et une d'entre
+elles n'avaient aucune sortie pour une ligne saisie par erreur, pas seulement
+`Project` et `Property` ; sept portaient un faux statut ; `TransformationBatch`
+était un second cas de double mécanisme non signalé ; et la parenthèse sur
+`Property` dans ADR-043 était déjà la première exception, écrite le jour même où
+la doctrine était posée.
+
+Solde C8, C9 et C15 par le fond. Ne tranche pas M10 (`ControlObservation` reste
+exemptée, donc sans sortie), ni M11, ni M14, ni S4.
+
+
 ## T2. Passer tous les tableaux au format (clos)
 
 Mesure faite sur les fichiers Markdown de `dev/CLAUDE/` et `docs/`, ce fichier
@@ -1683,12 +1749,14 @@ entrée DataCite et en devient le propriétaire unique.
 
 # Journal
 
-| Date       | Événement                                                                                               |
-|------------|---------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                          |
-| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                             |
-| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24  |
-| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close             |
-| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14      |
-| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage |
-| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points      |
+| Date       | Événement                                                                                                   |
+|------------|-------------------------------------------------------------------------------------------------------------|
+| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                              |
+| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                 |
+| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24      |
+| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                 |
+| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14          |
+| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage     |
+| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points          |
+| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15              |
+| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py` |

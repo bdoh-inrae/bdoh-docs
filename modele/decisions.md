@@ -1285,6 +1285,79 @@ SamplingBatch, PreparationBatch, CalibrationBatch ajoutés).
 **Portée** : traite le renommage de Machine resté ouvert depuis S2.E. Ne rouvre
 pas Algorithm ni son gating swhid.
 
+## ADR-066. État métier et cycle de vie de l'enregistrement : deux axes séparés (amende ADR-043)
+
+**Décision** : `status` et l'archivage ne sont plus le même mécanisme. Ce sont
+deux axes indépendants, qui peuvent coexister sur une même table sans double
+vérité parce qu'ils ne parlent pas du même fait.
+
+- **État métier** : où en est l'objet, comme fait scientifique ou éditorial. Une
+  Property `accepted`, un Project `completed`, une Station `discontinued`, un lot
+  de calcul `done`. Porté par `status`, dont les valeurs ne contiennent plus
+  jamais de valeur d'archivage.
+- **Cycle de vie de l'enregistrement** : cette ligne est-elle encore une donnée
+  vivante de la base, ou une erreur de saisie, un doublon, un objet retiré de la
+  circulation. Porté par `archivedAt`, ou par `validTo` sur les associations
+  datées, c'est-à-dire les tables dont la ligne **est** une période.
+
+**Règle** : toute entité référencée porte un et un seul mécanisme de cycle de
+vie. `status` n'est jamais ce mécanisme.
+
+**Le problème que ça résout.** ADR-043 posait "deux mécanismes selon les tables,
+jamais deux à la fois", en traitant `status` comme le mécanisme de désactivation
+des tables qui en portent un. Cette doctrine tenait tant que `status` ne disait
+que l'activité d'une ligne. Elle s'est fissurée dès qu'il a porté un vrai état
+métier : ADR-043 lui-même ouvrait une exception en parenthèse pour Property, et
+laissait Project en "point ouvert à trancher". Sur les trente tables à `status`
+du modèle v12, vingt et une portaient un état métier et n'avaient donc, en
+pratique, aucune sortie : un Project créé par erreur restait `completed` pour
+toujours, un ObservationBatch importé deux fois restait `done`. Sept autres
+portaient `active | archived`, c'est-à-dire `archivedAt` écrit en enum, avec la
+date en moins.
+
+**Alignement** : la séparation est celle que SQL:2011 standardise entre
+*application time* (période de validité du fait dans le monde) et *system time*
+(ce que la base sait de sa propre ligne). Nos deux axes ne sont pas une table
+bitemporelle complète, mais ils reprennent la raison d'être de la distinction :
+mélanger les deux rend inexprimable "c'est vrai, mais nous n'aurions pas dû
+l'enregistrer".
+
+**Impacts sur le modèle** : trente tables touchées. Vingt et une gagnent
+`archivedAt` en gardant leur `status` métier. Sept perdent leur `status`
+`active | archived` au profit d'`archivedAt`, qui dit la même chose avec une date
+(CalibrationBatch, SamplingBatch, PreparationBatch, AnalysisBatch,
+TransferFunctionSet, Memory, Identifier). Deux valeurs d'enum disparaissent :
+`archived` sur Bundle (qui garde `draft | published`) et `removed` sur Deployment
+(qui garde `active | inactive`). `Deployment` et `TransformationBatch` gagnent
+`archivedAt` : leur couple `validFrom`/`validTo` est une donnée de l'objet (durée
+du déploiement, période calculée) et non la validité de l'enregistrement.
+
+**L'index disparaît, un contrôle le remplace.** La section *Suppression logique*
+ne liste plus les tables par mécanisme. Cet index avait divergé des tableaux sur
+trois entités (Site, Bundle, Property) sans que personne le voie : c'était une
+seconde vérité. `verifie_modele.py` vérifie désormais la règle directement sur
+les tableaux d'entités.
+
+**Alternative écartée** : garder la doctrine d'ADR-043 et documenter chaque
+collision comme une exception. Moins chère à l'écriture, mais elle laissait vingt
+et une tables sans moyen de retirer une ligne fautive, et la parenthèse Property
+d'ADR-043 montrait déjà où mène l'accumulation d'exceptions. Le coût réel de la
+séparation est une colonne nullable par table, à un moment où rien n'est
+implémenté.
+
+**Ce que ça solde** : S6 (la racine), C8 (index divergent, dissous avec l'index),
+C9 (Deployment cumulait les deux), C15 (status hétérogène dans la famille Batch :
+les quatre lots d'exécution gardent un état d'exécution, les quatre autres
+n'avaient pas d'état métier du tout).
+
+**Portée** : ne tranche pas M10 (`ControlObservation` reste exemptée, donc sans
+sortie pour une saisie fautive), ni M11 (`person_organization`), ni M14
+(`transferfunctionset_function`), ni S4. Ne rouvre pas le principe d'ADR-043
+(aucune suppression physique sur les entités référencées, trigger
+`prevent_physical_delete`), qui reste entier.
+
+---
+
 ---
 
 ## Décisions remplacées

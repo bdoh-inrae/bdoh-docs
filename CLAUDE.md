@@ -39,7 +39,7 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 | Fichier                               | Possède, en propre                                                                                         |
 |---------------------------------------|------------------------------------------------------------------------------------------------------------|
 | `modele/modele_donnees.md`            | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
-| `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-065, alternatives écartées                                                 |
+| `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-066, alternatives écartées                                                 |
 | `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
 | `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
 | `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |
@@ -97,8 +97,10 @@ ADR. Ne pas modifier l'un de ces points sans ouvrir une décision.
    L'enum SQL est réservé aux discriminants qui satisfont les trois conditions
    de la grille (ADR-030, ADR-058) : le code branche sur la valeur, l'ensemble
    est fermé, ajouter une valeur est un acte de développement.
-6. **Suppression logique universelle** (`status`, `archivedAt` ou `validTo`).
-   Jamais de delete physique sur une entité référencée (ADR-043).
+6. **Suppression logique universelle** : `archivedAt`, ou `validTo` quand la
+   ligne est une période. `status` dit l'état métier, jamais le cycle de vie de
+   l'enregistrement : deux axes séparés. Jamais de delete physique sur une
+   entité référencée (ADR-043, ADR-066).
 7. **Bornes temporelles des flux calculées**, pas stockées (ADR-050).
 8. **UUID = identité pérenne**, cible de tout lien ou citation. `code` = confort
    modifiable, jamais cité ni partagé (ADR-009, ADR-027).
