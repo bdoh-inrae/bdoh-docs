@@ -43,10 +43,10 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 | `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
 | `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
 | `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |
-| `methode/methode.md`                  | la **méthode de travail** : cycle d'un plan, passes et commits, formalisme, tableaux, ponctuation, contrôles |
+| `methode/methode.md`                  | la **méthode de travail** : fil de travail et commits, formalisme, tableaux, ponctuation, contrôles        |
 | `methode/notes.md`                    | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                            |
 | `annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                          |
-| `archives/plans/`                     | les **plans de travail**, datés de leur ouverture. Le plan courant, s'il y en a un, est un fichier plan.md à la racine |
+| `archives/plans/`                     | les **plans de travail** clos, datés de leur ouverture. Le fil courant est la file de `modele/chantier.md`, pas un fichier de plan |
 | `outils/`                             | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                               |
 | `archives/`                           | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                         |
 

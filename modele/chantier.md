@@ -47,7 +47,8 @@ section *Décisions remplacées* de `modele/decisions.md`.
 
 # Comment on instruit un constat
 
-Un constat à la fois, dans l'ordre du triage sauf raison de faire autrement.
+Un constat à la fois, dans l'ordre qu'on veut : je propose le suivant, Louis
+prend celui-là ou un autre.
 **Rien n'est écrit dans le modèle avant que Louis ait tranché.** Ce fichier
 recense ; il ne se vide pas tout seul.
 
@@ -106,14 +107,13 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Vingt constats versés depuis l'audit de juillet, jamais lus ni instruits  | -        | -      |
+| audit | Quinze constats de l'audit de juillet, pas encore instruits               | -        | -      |
 
-Ordre suggéré : le plan courant, `plan.md`, dépile la boîte de réception de
-l'audit de juillet et fixe l'ordre de ses vingt items. Tant qu'il est ouvert,
-c'est lui qui donne la séquence, et ce tableau ne devient complet qu'à sa
-clôture. Hors de son périmètre, et à reprendre dans cet ordre une fois la boîte
-vide : `M9` (seul sujet de fond, session dédiée), puis `C19` et `C20`, puis `T3`
-(la documentation publique décrit un modèle disparu).
+Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
+juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
+nature et leur sévérité. C'est donc là qu'on prend le travail en priorité. Une
+fois la boîte vide, restent `M9` (seul sujet de fond, session dédiée), `C19`,
+`C20`, puis `T3`.
 
 
 # Forces, état de référence à ne pas casser par mégarde

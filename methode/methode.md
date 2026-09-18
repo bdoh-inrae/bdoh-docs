@@ -1,8 +1,8 @@
 # Méthode de travail
 
-Comment on travaille dans ce dépôt : la forme d'une session (le plan, la passe,
-le commit), le formalisme du modèle, la mise en forme, la manière de présenter
-une modification avant de l'appliquer, et les contrôles avant de clore.
+Comment on travaille dans ce dépôt : le fil de travail et le commit, le
+formalisme du modèle, la mise en forme, la manière de présenter une modification
+avant de l'appliquer, et les contrôles avant de clore.
 
 Ce fichier dit les **gestes**. `methode/SOUL.md` dit la **posture** : comment
 penser, les neuf réflexes, la manière de décider. La frontière vaut d'être
@@ -11,6 +11,18 @@ fichier.
 
 Il ne dit pas non plus quoi écrire (`modele/modele_donnees.md`), ni pourquoi
 (`modele/decisions.md`), ni ce qui reste à faire (`modele/chantier.md`).
+
+
+## La méthode ne se commente pas
+
+Ces fichiers existent pour qu'on n'ait pas à en reparler. Dans une réponse, on
+parle du modèle, pas de la manière de s'y prendre : pas de rappel de protocole,
+pas d'annonce de ce qu'on va faire avant de le faire, pas de bilan de passe. Les
+contrôles se lancent sans être commentés et ne se mentionnent que s'ils sortent
+autre chose que zéro.
+
+Un mot sur la méthode se justifie dans deux cas : elle empêche d'avancer, ou
+Louis pose la question. Sinon c'est du temps pris sur l'avancement.
 
 
 ## Montrer avant d'écrire
@@ -42,46 +54,25 @@ rend obligatoire fait partie du déplacement, sans quoi le dépôt reste incohé
 entre deux commits.
 
 
-## Le plan de travail
+## Le fil de travail
 
-Une session de travail qui dépasse la passe unique s'ouvre un plan. Un seul à la
-fois, toujours nommé `plan.md`, toujours à la racine, pour être vu sans être
-cherché.
+Il n'y a pas de fichier de plan. La liste de ce qui reste ouvert vit dans
+`modele/chantier.md` et elle suffit : elle dit ce qu'il y a à faire, et un
+constat traité en sort. C'est le seul état à tenir.
 
-Un plan ne possède aucune vérité de fond : il donne la séquence et pourquoi cette
-séquence. Les constats restent dans `modele/chantier.md`, les décisions dans
-`modele/decisions.md`. Chaque étape renvoie aux fichiers qui la portent.
+On prend les constats un par un. L'ordre est libre tant qu'aucune dépendance
+n'est en jeu ; quand il y en a une, elle se dit en une ligne et Louis choisit.
+Je propose le suivant, il prend celui-là ou un autre.
 
-En-tête, quatre champs : `titre`, `ouvert`, `clos`, `statut` (`ouvert` ou `clos`).
+Un commit par constat tranché, ou par petit groupe traité d'un coup. Le message
+dit ce qui a été décidé, pas dans quelle passe on se trouvait.
 
-Structure interne, dans cet ordre :
-
-1. **Ce que ce fichier est**, trois lignes et le renvoi ici.
-2. **Le problème que ce plan traite**, pour qu'on sache dans deux ans ce qui
-   l'avait rendu nécessaire.
-3. **Ce qui est acté**, les décisions de l'échange d'ouverture, en tableau. Ce
-   qui est là ne se rouvre pas sans raison neuve.
-4. **Ordre des étapes, et pourquoi cet ordre.** Les principes de séquencement,
-   pas la liste. C'est la partie qui a le plus de valeur plus tard : un plan
-   archivé sert surtout à retrouver pourquoi telle chose est passée avant telle
-   autre.
-5. **Les étapes**, chacune avec ses cases à cocher et son **critère de fin**. Un
-   critère de fin est vérifiable, si possible par un outil. « L'outil sort
-   zéro » vaut mieux que « la section est propre ».
-
-Clôture, trois gestes :
-
-1. renseigner `clos:` et passer `statut:` à `clos` ;
-2. écrire une section *Bilan* : ce qui a été fait, ce qui a été abandonné en
-   route et pourquoi, ce qui déborde sur le plan suivant ;
-3. `git mv plan.md archives/plans/AAAA-MM-JJ_titre-en-kebab-case.md`, la date
-   étant celle d'**ouverture**, pour que les plans se trient dans l'ordre où le
-   travail a commencé.
-
-Un plan n'est jamais supprimé : les raisons d'un choix de séquencement doivent
-rester retrouvables. Pas d'index des plans archivés non plus : le nom des
-fichiers et leur en-tête suffisent, et un index serait une deuxième vérité à
-tenir à jour.
+Un plan de travail, fichier unique à la racine puis archivé dans
+`archives/plans/`, ne s'ouvre que pour une session dont le séquencement est
+lui-même une question : plusieurs chantiers qui se conditionnent, un ordre qu'on
+devra pouvoir retrouver dans deux ans. Vider une file d'attente n'est pas ce
+cas. Dans le doute, pas de plan. Les plans déjà archivés ne bougent pas : ils
+gardent la trace des ordres qui ont été choisis.
 
 
 ## Structure du modèle

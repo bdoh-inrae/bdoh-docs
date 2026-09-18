@@ -1,8 +1,8 @@
 ---
 titre: Dépiler l'audit de juillet 2026
 ouvert: 2026-09-18
-clos:
-statut: ouvert
+clos: 2026-09-18
+statut: clos
 ---
 
 # Ce que ce fichier est
@@ -162,3 +162,15 @@ pas de S6. C10 recoupe C19, déjà ouvert.
 - [ ] `git mv plan.md archives/plans/2026-09-18_depiler-audit-juillet.md`
 
 **Fin** : le plan est archivé, et le suivant peut s'ouvrir sur M9 sans rien traîner.
+
+
+# Bilan
+
+Passe 1 faite : cinq constats sortis de la boîte de réception sans arbitrage
+(C13, C14, C17 reclassé en D14, et les deux notes de renvoi `M4` et `V1`/`V2`).
+
+Le plan est clos là, et le mécanisme du plan avec lui pour ce genre de travail.
+La justification d'un ordre de passes coûtait plus que l'ordre ne rapportait sur
+une file d'attente dont les items sont indépendants. La suite se dépile
+directement depuis `modele/chantier.md`, un constat à la fois, dans l'ordre
+qu'on veut. Voir `methode/methode.md`, section *Le fil de travail*.
