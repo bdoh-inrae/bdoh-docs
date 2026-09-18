@@ -4,7 +4,7 @@
 Usage :
     verifie_modele.py [--racine DOSSIER] [--modele FICHIER]
 
-Six controles. Aucun ne juge le fond : ils verifient seulement que le modele
+Sept controles. Aucun ne juge le fond : ils verifient seulement que le modele
 dit la meme chose partout ou il se cite lui-meme.
 
   1. FK sans cible        une colonne "-> X" ou X n'est pas une entite du modele
@@ -20,10 +20,13 @@ dit la meme chose partout ou il se cite lui-meme.
                           exemption ecrite, une table datee qui en cumule deux,
                           ou un `status` qui contient une valeur d'archivage
                           (ADR-066, deux axes separes)
+  7. identifiant en dur   une colonne qui porte le nom d'un type d'identifiant
+                          externe (doi, orcid, swhid...) : ces identifiants
+                          vivent dans Identifier, jamais en colonne
 
 Les domaines de reference, les index de patterns, les tables fermees par
-validTo, les exemptions et les valeurs d'archivage interdites ne sont PAS codes
-en dur :
+validTo, les exemptions, les valeurs d'archivage interdites et les types
+d'identifiant externe ne sont PAS codes en dur :
 ils sont lus dans le modele lui-meme, qui reste la seule source de verite. Le
 jour ou un domaine change, l'outil suit sans etre modifie.
 
@@ -254,6 +257,21 @@ def controle(racine, chemin_modele):
                                f"{e}.status accepte {mauvaises}, valeur "
                                f"d'archivage interdite : c'est l'autre axe"))
 
+    # 7. identifiant externe grave en colonne
+    types_id = set()
+    if "Identifier" in ents and "codeType" in ents["Identifier"]["cols"]:
+        types_id = set(re.findall(
+            r"`(\w+)`", ents["Identifier"]["cols"]["codeType"]["valeurs"]))
+    for e, d in sorted(ents.items()):
+        if e == "Identifier":
+            continue
+        for col, info in sorted(d["cols"].items()):
+            if col in types_id:
+                ecarts.append(("identifiant en dur", chemin_modele, info["ligne"],
+                               f"{e}.{col} grave un identifiant externe en "
+                               f"colonne : c'est le rôle d'Identifier "
+                               f"(codeType={col})"))
+
     # 5. renvoi de fichier
     #
     # plan.md est exempte : nommer des fichiers qui n'existent pas encore est
@@ -313,7 +331,8 @@ def main():
     for t, f, l, msg in ecarts:
         par_type.setdefault(t, []).append((f, l, msg))
     for t in ("FK sans cible", "FK fantôme", "domaine TPC",
-              "index de pattern", "cycle de vie", "renvoi de fichier"):
+              "index de pattern", "cycle de vie", "identifiant en dur",
+              "renvoi de fichier"):
         if t not in par_type:
             continue
         print(f"{t} ({len(par_type[t])})")

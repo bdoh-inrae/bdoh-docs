@@ -107,7 +107,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Onze constats de l'audit de juillet, pas encore instruits                 | -        | -      |
+| audit | Dix constats de l'audit de juillet, pas encore instruits                  | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -802,18 +802,6 @@ Deux avertissements de lecture, vérifiables sans rien instruire :
   quand même, sans renumérotation : renuméroter casserait le lien avec le texte
   d'origine. À démêler à l'instruction.
 
-## C7. `Person.orcid` en colonne : double vérité avec Identifier
-
-`Person` porte une colonne `orcid 0..1`, alors que `Identifier` accepte
-`codeType='orcid'` avec `resourceType='Person'`, et que la section `code` du
-modèle dit elle-même qu'une Person se cite "par un Identifier (ORCID) s'il
-existe". Deux emplacements pour le même fait : c'est exactement l'erreur
-corrigée sur Algorithm (ADR-052 amendé : doi et swhid retirés des colonnes)
-et évitée sur Bundle et Dataset. Piste : supprimer la colonne, l'ORCID passe
-par `Identifier`, la note de Person renvoie au critère Identifier/Keyword.
-Même logique déjà appliquée partout ailleurs, aucune raison écrite de
-l'exception.
-
 ## C10. Scope d'unicité de `Deployment.code` incompatible avec son ancrage
 
 Les scopes déclarent "Deployment unique par Station", mais `Deployment` peut
@@ -993,6 +981,53 @@ garantie. Reste SQL, comme `aggregationStatistic` et `Procedure.type`.
 Signalé en passant, non traité : `Keyword.thesaurus` a une odeur similaire
 (petite liste apparemment fermée) mais l'enjeu est mineur, purement informatif,
 sans garantie d'identité à protéger. Pas un point à part entière.
+
+## C7. `Person.orcid` en colonne : double vérité avec Identifier (clos)
+
+`Person` porte une colonne `orcid 0..1`, alors que `Identifier` accepte
+`codeType='orcid'` avec `resourceType='Person'`, et que la section `code` du
+modèle dit elle-même qu'une Person se cite "par un Identifier (ORCID) s'il
+existe". Deux emplacements pour le même fait : c'est exactement l'erreur
+corrigée sur Algorithm (ADR-052 amendé : doi et swhid retirés des colonnes)
+et évitée sur Bundle et Dataset. Piste : supprimer la colonne, l'ORCID passe
+par `Identifier`, la note de Person renvoie au critère Identifier/Keyword.
+Même logique déjà appliquée partout ailleurs, aucune raison écrite de
+l'exception.
+
+**Résolution.** Résolu le 18 septembre 2026, sans nouvel ADR : la règle
+existait déjà, énoncée dans l'amendement d'ADR-052 (`doi` et `swhid` retirés des
+colonnes d'`Algorithm`, "exactement le traitement déjà appliqué à `Bundle` et
+`Dataset`", ADR-009/027). C7 en est la quatrième application, pas une décision
+neuve. Le modèle disait d'ailleurs déjà la bonne réponse trois fois contre une :
+la section *code* ("on la cite par un `Identifier` (ORCID)"), le critère
+*`Identifier` contre `Keyword`*, et `modele/sources.md` ("ORCID / ROR, via
+Identifier"). Seule la colonne disait le contraire.
+
+`Person.orcid` est supprimée, l'ORCID passe par `Identifier` (codeType=orcid,
+resourceType=Person), et l'unicité, si elle est voulue, se garantit par un index
+unique partiel sur `Identifier.code` restreint à ce type, mécanisme déjà écrit
+pour le swhid dans ADR-052. Le bloc *Aligné avec* de `Person` ne désigne plus la
+colonne disparue, et sa note renvoie au critère.
+
+**La règle sort de son amendement.** Elle était enfouie dans un ADR sur
+Algorithm, où personne ne va la chercher : c'est pour ça qu'elle a dû être
+redécouverte quatre fois. Elle est désormais écrite dans la note d'`Identifier`,
+qui en est le propriétaire, et `verifie_modele.py` gagne un septième contrôle,
+*identifiant en dur* : une colonne qui porte le nom d'une valeur de
+`Identifier.codeType` est un écart. Le domaine est lu dans le modèle. Il n'y
+aura pas de cinquième fois.
+
+**Alignement vérifié en ligne, pas supposé.** ODM2, dont `Identifier` reprend la
+structure, ne met aucun identifiant sur sa table `People` : il porte une table
+dédiée `PersonExternalIdentifiers`. DataCite emploie `nameIdentifier` +
+`nameIdentifierScheme`, schema.org la propriété générique `identifier`. Aucun ne
+grave un registre particulier dans une colonne.
+
+**Ouvert à côté, pas par ce constat.** `Person` n'a aucune contrainte d'unicité
+déclarée, ni sur `email` ni ailleurs. L'ORCID n'en était pas une, donc C7 ne
+change rien ; mais M12, qui veut passer `email` en `0..1`, rendra la question
+concrète : il ne restera que l'UUID. À trancher dans M12.
+
 
 ## C8. Index de suppression logique divergent des tables (clos)
 
@@ -1760,3 +1795,5 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points          |
 | 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15              |
 | 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py` |
+| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait      |
+| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7     |

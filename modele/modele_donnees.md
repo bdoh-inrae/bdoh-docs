@@ -560,7 +560,7 @@ n'aurait pas dû être saisie.
 - [schema.org/Person](https://schema.org/Person) - vocabulaire web réutilisé
   par STAMPLATE pour la sérialisation JSON-LD des entités personnes.
 - [ORCID](https://orcid.org/) - identifiant persistant chercheur, porté par
-  `Person.orcid`.
+  `Identifier` (codeType=orcid, resourceType=Person), jamais en colonne.
 
 *Utilisé par* :<br>
 pattern TPC agent (agentType=`Person`) sur ValidationBatch, ObservationBatch, TransferFunctionBatch, Memory, Specimen. Responsibility (Person). person_organization (affiliation).
@@ -572,6 +572,9 @@ aucune (Person est référencée via agentId ou FK directe)
 - Organization est une table de jointure explicite `person_organization`.
 - Affiliation institutionnelle, distinct de Responsibility (rôle fonctionnel).
 - Une personne peut appartenir à plusieurs organisations simultanément.
+- ORCID et tout autre identifiant externe passent par `Identifier`
+  (resourceType=Person), jamais par une colonne : voir le critère `Identifier`
+  contre `Keyword`.
 
 | Champ         | Cardinalité | Définition                          | Valeurs possibles                         |
 |---------------|-------------|-------------------------------------|-------------------------------------------|
@@ -579,7 +582,6 @@ aucune (Person est référencée via agentId ou FK directe)
 | `firstName`   | 1           | Prénom                              | "Julie"                                   |
 | `lastName`    | 1           | Nom de famille                      | "Dupont"                                  |
 | `email`       | 1           | Adresse email professionnelle       | "julie.dupont@inrae.fr"                   |
-| `orcid`       | 0..1        | Identifiant chercheur ORCID         | "0000-0001-1234-1234"                     |
 | `affiliation` | 0..1        | Affiliation textuelle libre         | "INRAE, UR RiverLy, Villeurbanne, France" |
 | `archivedAt`  | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"            |
 
@@ -1160,6 +1162,13 @@ Observatory, Site, Station, Sensor, Actuator, Sampler, Platform, Kit, TimeSeries
 *Note* : 
 - Permet autant d'identifiants externes que nécessaire sur n'importe quelle ressource.
 - `Identifier` porte les identifiants qui désignent **la ressource BDOH elle-même dans un autre système** (relation d'identité : le code SANDRE d'une station, le DOI d'un Bundle, l'ORCID d'une Person). Les URIs de termes de thésaurus (TheiaOZCAR, ODM2, NERC...) ne désignent pas la ressource mais la **classent** dans un vocabulaire : elles passent par `Keyword.uri`, pas par `Identifier`. La distinction n'est pas une question de persistance (les deux types d'URI peuvent être des identifiants persistants), mais de nature du lien : identité d'un côté, classification de l'autre.
+- **Aucun identifiant externe ne se porte en colonne sur l'entité cible.** Il
+  vit ici, avec son `codeType`, et l'unicité se garantit au besoin par un index
+  unique partiel sur `code` restreint à ce type. La règle a dû être appliquée
+  quatre fois (`Bundle` et `Dataset` par ADR-009/027, `doi` et `swhid` retirés
+  d'`Algorithm` par l'amendement d'ADR-052, `orcid` retiré de `Person` par C7) :
+  `verifie_modele.py` la contrôle désormais, pour qu'il n'y ait pas de
+  cinquième.
 - Pas de valeur `other` : un type d'identifiant non prévu n'est jamais purement
   informatif, il réclame toujours un traitement propre (format de `code`,
   résolution, validation), donc ajouter un type est un acte de développement
