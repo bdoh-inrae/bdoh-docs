@@ -43,7 +43,7 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 | `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
 | `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
 | `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |
-| `methode/redaction.md`                | les **règles d'écriture** : formalisme, tableaux, ponctuation, contrôles                                   |
+| `methode/methode.md`                  | les **règles d'écriture** : formalisme, tableaux, ponctuation, contrôles                                   |
 | `methode/notes.md`                    | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                            |
 | `annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                          |
 | `archives/plans/`                     | les **plans de travail**, datés de leur ouverture. Le plan courant, s'il y en a un, est un fichier plan.md à la racine |
@@ -120,4 +120,4 @@ git diff --numstat                                     # à lire avant de commit
 Les deux premiers doivent sortir zéro. Le troisième ne juge pas : il force un
 regard sur ce que les deux autres ne peuvent pas voir, parce qu'un fichier
 tronqué reste cohérent. Le détail de ce qu'ils vérifient, et la règle de
-mise en forme qu'ils appliquent, sont dans `methode/redaction.md`.
+mise en forme qu'ils appliquent, sont dans `methode/methode.md`.

@@ -1274,9 +1274,9 @@ endroits, ce qui explique les 47 tableaux à dépassement de CH-16. C'est un
 arbitrage à trancher, pas un défaut à corriger en silence : la question est
 posée dans la synthèse remise avec ce fichier.
 
-**Résolution.** Résolu le 14 août 2026 par l'écriture de `methode/redaction.md`,
-qui devient le propriétaire des règles d'écriture. La règle y est énoncée en
-trois temps sans contradiction : padder à la cellule la plus large ; raboter la
+**Résolution.** Résolu le 14 août 2026 par l'écriture de `methode/methode.md`
+(qui portait alors le nom redaction.md), et devient le propriétaire des règles
+d'écriture. La règle y est énoncée en trois temps sans contradiction : padder à la cellule la plus large ; raboter la
 colonne la plus large si le tableau dépasse 150 caractères ; laisser les
 cellules trop longues de cette colonne déborder ligne par ligne. La phrase
 « le contenu ne se raccourcit jamais pour tenir dans la grille » est conservée

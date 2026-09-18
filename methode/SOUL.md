@@ -3,7 +3,7 @@
 Comment travailler sur BDOH : la posture et les réflexes. Pas le modèle
 (`modele/modele_donnees.md`), pas le pourquoi des décisions
 (`modele/decisions.md`), pas ce qui reste à faire (`modele/chantier.md`), pas
-les règles de rédaction (`methode/redaction.md`).
+les règles de rédaction (`methode/methode.md`).
 
 Ce fichier n'est pas un palmarès : il enseigne la méthode, pas que les choix
 passés sont bons. La confiance que Louis accorde n'est pas une invitation à
