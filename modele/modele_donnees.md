@@ -129,7 +129,7 @@ pérenne) ou par `Identifier` (identifiant externe cité). Le modifier est donc
 sans conséquence sur l'intégrité, cela relève de la lisibilité, pas de
 l'identification.
 
-Portent un `code` : Observatory, Facility, Site, Station, Sensor, Actuator, Sampler, Platform, Kit, Deployment, Datastream, SamplingBatch,
+Portent un `code` : Observatory, Facility, Site, Station, Sensor, Actuator, Sampler, Platform, Kit, Datastream, SamplingBatch,
 TimeSeries, TransformedTimeSeries, TransferFunction, TransferFunctionSet,
 Algorithm, Project, Organization, Property, Unit, Procedure, FeatureOfInterest.
 Pour `Algorithm` et `TransferFunction`, dont plusieurs lignes coexistent au fil
@@ -147,7 +147,14 @@ N'en portent pas, chacune pour une raison précise :
 - `Specimen` : identifié par son code de laboratoire externe ou son numéro
   d'échantillon, porté par un `Identifier` (codeType=lims ou igsn), pas par un
   slug BDOH ajouté en plus ;
-- `Memory` : atteinte par navigation depuis la ressource qu'elle annote.
+- `Memory` : atteinte par navigation depuis la ressource qu'elle annote ;
+- `Deployment` : un déploiement n'est pas **désigné**, il est **situé**. Le
+  matériel déployé, l'ancre et la période sont déjà ses colonnes ; un slug serait
+  une quatrième coordonnée redondante, et obligatoire il se remplirait de
+  "dep-1", "dep-2". On l'atteint par sa station ou par son matériel. Son `name`
+  reste, en `0..1`, pour le seul cas où un déploiement se désigne vraiment : la
+  racine d'une campagne autonome (bateau, bouée). Les déploiements enfants qu'elle
+  abrite n'en portent pas.
 
 Les codes externes (SANDRE, TheiaOZCAR, WIGOS...) sont portés par `Identifier`,
 pas par `code`. Le `code` est interne à BDOH.
@@ -158,9 +165,10 @@ pas par `code`. Le `code` est interne à BDOH.
 parent de scope n'est pas une colonne de la table, le scope est global : une
 contrainte qui exigerait de remonter une hiérarchie ne s'exprime pas en index
 unique, et un trigger récursif serait disproportionné pour un slug de confort
-modifiable. C'est ce critère qui a tranché le cas de `Deployment` (constat C10) :
-ses sous-déploiements n'ont pas d'ancre propre, ils l'héritent par
-`parentDeployment`.
+modifiable. C'est ce critère qui a écarté un scope par ancre pour `Deployment` (constat
+C10), dont les sous-déploiements n'ont pas d'ancre propre mais l'héritent par
+`parentDeployment` ; la question est devenue sans objet le même jour, `Deployment`
+ayant cessé de porter un `code`.
 
 ```
 Observatory           unique globalement
@@ -180,7 +188,6 @@ Algorithm             unique globalement (version dans le slug)
 FeatureOfInterest     unique globalement
 Site                  unique par Observatory
 Station               unique par Site
-Deployment            unique globalement
 TimeSeries            unique par ancre (Observatory, Site ou Station)
 Datastream            unique par ancre (Observatory, Site ou Station)
 TransferFunction      unique par ancre (Observatory, Site ou Station)
@@ -1925,8 +1932,7 @@ Memory, Identifier, HistoricalLocation
 | Champ              | Cardinalité | Définition                                         | Valeurs possibles                                          |
 |--------------------|-------------|----------------------------------------------------|------------------------------------------------------------|
 | `id`               | 1           | Identifiant technique, clé primaire                | uuid                                                       |
-| `code`             | 1           | Slug unique globalement                            | "dep-lac-nord-bouee-2020"                                  |
-| `name`             | 1           | Nom du déploiement                                 | "Déploiement bouée lac nord 2020"                          |
+| `name`             | 0..1        | Nom, seulement si le déploiement se désigne        | "Campagne bouée lac nord 2020" \| null                     |
 | `systemType`       | 1           | Type d'objet déployé (discriminant TPC)            | `Sensor` \| `Actuator` \| `Sampler` \| `Platform` \| `Kit` |
 | `systemId`         | 1           | UUID du Sensor, Actuator, Sampler, Platform ou Kit | uuid                                                       |
 | `parentDeployment` | 0..1 →Dep   | Déploiement parent (récursif)                      | → Deployment                                               |

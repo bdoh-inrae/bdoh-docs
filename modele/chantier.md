@@ -98,6 +98,8 @@ passe complète).
 |-------|---------------------------------------------------------------------------|----------|--------|
 | C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API   | moyenne  | moyen  |
 | C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL         | moyenne  | faible |
+| C21   | Qui porte un `code` et pourquoi : passe de vérification                   | faible   | moyen  |
+| M15   | Un `Deployment` ne peut être rattaché à aucun projet ni campagne          | faible   | faible |
 | M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte  | élevée   | moyen  |
 | T3    | La documentation publique décrit un modèle disparu                        | élevée   | élevé  |
 | S3    | Invariants applicatifs cumulés : inventaire à tenir                       | moyenne  | moyen  |
@@ -344,6 +346,61 @@ Ce qui manque, le chaînon de provenance par point :
   ExperimentBatch conçu, vérifier si CalibrationBatch devrait stocker ses
   points bruts de la même façon (aujourd'hui il ne garde que les paramètres),
   sans forcer l'unification si les besoins divergent.
+
+## C21. Qui porte un `code`, et pourquoi : passe de vérification
+
+Ouvert le 19 septembre 2026, en instruisant C10. La section *code* liste les
+entités qui portent un slug et celles qui n'en portent pas, chacune de ces
+dernières avec sa raison écrite. Les porteurs, eux, n'ont jamais été justifiés un
+par un : la liste s'est constituée par ajouts successifs.
+
+`Deployment` en est sorti le jour même, et son cas a fait apparaître le critère
+qui manquait :
+
+> Un `code` se justifie quand l'objet est **désigné** par les gens, c'est-à-dire
+> quand quelqu'un le tape pour le retrouver. Il ne se justifie pas quand l'objet
+> est **situé** par ses autres colonnes, auquel cas le slug est une coordonnée
+> redondante de plus, et obligatoire il se remplit de "truc-1", "truc-2".
+
+Une passe rapide sur les 23 porteurs, avant le retrait de `Deployment`, donne 21
+cas nets, un cas limite et un cas à retirer. Elle vaut ce que vaut une passe
+rapide : c'est justement ce qu'il faut refaire proprement.
+
+**À instruire** : reprendre chaque porteur avec le critère ci-dessus, écrire la
+justification là où elle manque, et trancher le seul cas limite identifié,
+`Datastream`. Un Datastream est dérivable de son Deployment et de sa property,
+donc situé au sens du critère ; mais on le navigue vraiment, donc désigné en
+pratique. Les deux lectures se défendent, et c'est exactement le genre de cas que
+le critère doit savoir trancher pour valoir quelque chose.
+
+Cousin de C20 sans le recouvrir : C20 possède la **façon d'écrire** les noms
+(casse, conventions PostgreSQL), C21 possède **qui en a besoin**.
+
+
+## M15. Un `Deployment` ne peut être rattaché à aucun projet ni campagne
+
+Relevé le 19 septembre 2026, en instruisant C10. `Project` est défini comme
+« Projet **ou campagne** ayant financé ou porté une ressource », et ses exemples
+sont des campagnes (`camp-yzr-2023-metaux`). Mais `HistoricalProject`, la table
+qui rattache une ressource à un projet, n'accepte que `Observatory`, `Site`,
+`Station`, `TimeSeries`, `TransformedTimeSeries` et `Datastream` dans son
+domaine. `Deployment` en est absent.
+
+Conséquence : on ne peut pas écrire « ce déploiement appartient à la campagne
+bateau 2024 ». Le seul cadre d'un déploiement est `parentDeployment`, c'est-à-dire
+la racine de sa propre hiérarchie. Pour une campagne mobile (bateau, drone,
+bouée), c'est probablement suffisant, puisque la racine porte le matériel
+principal et la période. Pour une campagne qui déploierait du matériel en
+plusieurs endroits sans lien physique entre eux, il n'y a rien.
+
+`SamplingBatch` ne joue pas ce rôle : c'est l'acte de prélèvement qui regroupe
+des Specimens, pas un cadre de déploiement.
+
+**À instruire** : le besoin existe-t-il vraiment, et si oui, se traite-t-il en
+ajoutant `Deployment` au domaine de `HistoricalProject` (geste minimal, cohérent
+avec le reste) ou faut-il autre chose. Ne pas ajouter la valeur au domaine avant
+d'avoir un cas réel : le modèle résiste à modéliser ce dont personne n'a besoin.
+
 
 # S. Risques structurels
 
@@ -2074,3 +2131,5 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste              |
 | 2026-09-19 | M10 soldée par ADR-068 : `ControlObservation` est groupée par sa cible, pas par un flux. Trois structures écartées |
 | 2026-09-19 | C16 et C10 soldés : un scope d'unicité doit être calculable depuis la ligne, `Deployment` devient global           |
+| 2026-09-19 | `Deployment` perd son `code`, son `name` devient optionnel : un déploiement est situé, pas désigné                 |
+| 2026-09-19 | C21 et M15 ouverts, tous deux nés de l'instruction de C10                                                          |
