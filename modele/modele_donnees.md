@@ -3499,19 +3499,20 @@ Observatory, Site, Station, Facility, Sensor, Actuator, Sampler, Platform, Kit, 
 *Note* : 
 - Note contextuelle ou événement daté attaché à n'importe quelle ressource.
 - Objet transversal de documentation du cycle de vie.
-- Fichiers stockés en S3, référencés via mediaUrl.
+- Fichiers stockés en S3, référencés via `mediaUrl`, colonne unique de type `TEXT[]` (une liste d'URLs, pas une table fille).
+- **Un Memory décrit un fait, `mediaUrl` l'illustre.** Si une image mérite sa propre légende, sa propre date ou son propre auteur, elle mérite son propre Memory attaché à la même ressource : cette entité porte déjà `title`, `content`, `datetime` et son agent. Une table fille `MemoryMedia` serait donc un Memory en moins bien. C'est ce qui a tranché C12, plus que le coût.
 - agentType + agentId : pattern TPC - auteur humain (`Person`) pour une note
 - manuelle, service (`Service`) pour une alerte automatique ou détection d'anomalie.
 
-| Champ          | Cardinalité | Définition                          | Valeurs possibles                                                             |
-|----------------|-------------|-------------------------------------|-------------------------------------------------------------------------------|
-| `id`           | 1           | Identifiant technique, clé primaire | uuid                                                                          |
-| `resourceType` | 1           | Type de ressource ciblée            | `Observatory` \| `Site` \| `Station` \| `Facility` \| `Sensor` \| `Actuator` \| `Sampler` \| `Platform` \| `Kit` \| `TimeSeries` \| `TransformedTimeSeries` \| `Deployment` \| `Project` \| `TransferFunction` \| `Specimen` \| `Datastream` |
-| `resourceId`   | 1           | UUID de la ressource ciblée         | uuid                                                                          |
-| `datetime`     | 1           | Date de la note ou de l'événement   | "2014-04-17T00:00:00Z"                                                        |
-| `title`        | 0..1        | Titre court                         | "Modification contrôle hydraulique"                                           |
-| `content`      | 0..1        | Texte libre                         | "Installation d'une lame déversante"                                          |
-| `mediaUrl`     | 0..*        | Photos ou documents associés (S3)   | "https://storage.obs.fr/memories/2014-lame.jpg"                               |
-| `agentType`    | 0..1        | Type d'agent auteur de la note      | `Person` \| `Service`                                                         |
-| `agentId`      | 0..1        | UUID de la Person ou Service        | uuid                                                                          |
-| `archivedAt`   | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"                                                |
+| Champ          | Cardinalité | Définition                                        | Valeurs possibles                                               |
+|----------------|-------------|---------------------------------------------------|-----------------------------------------------------------------|
+| `id`           | 1           | Identifiant technique, clé primaire               | uuid                                                            |
+| `resourceType` | 1           | Type de ressource ciblée                          | `Observatory` \| `Site` \| `Station` \| `Facility` \| `Sensor` \| `Actuator` \| `Sampler` \| `Platform` \| `Kit` \| `TimeSeries` \| `TransformedTimeSeries` \| `Deployment` \| `Project` \| `TransferFunction` \| `Specimen` \| `Datastream` |
+| `resourceId`   | 1           | UUID de la ressource ciblée                       | uuid                                                            |
+| `datetime`     | 1           | Date de la note ou de l'événement                 | "2014-04-17T00:00:00Z"                                          |
+| `title`        | 0..1        | Titre court                                       | "Modification contrôle hydraulique"                             |
+| `content`      | 0..1        | Texte libre                                       | "Installation d'une lame déversante"                            |
+| `mediaUrl`     | 0..1        | Photos ou documents associés, S3 (tableau TEXT[]) | {"https://storage.obs.fr/memories/2014-lame.jpg","https://storage.obs.fr/memories/2014-plan.pdf"} |
+| `agentType`    | 0..1        | Type d'agent auteur de la note                    | `Person` \| `Service`                                           |
+| `agentId`      | 0..1        | UUID de la Person ou Service                      | uuid                                                            |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique                    | null \| "2024-01-01T00:00:00Z"                                  |

@@ -4,7 +4,7 @@
 Usage :
     verifie_modele.py [--racine DOSSIER] [--modele FICHIER]
 
-Sept controles. Aucun ne juge le fond : ils verifient seulement que le modele
+Huit controles. Aucun ne juge le fond : ils verifient seulement que le modele
 dit la meme chose partout ou il se cite lui-meme.
 
   1. FK sans cible        une colonne "-> X" ou X n'est pas une entite du modele
@@ -23,6 +23,10 @@ dit la meme chose partout ou il se cite lui-meme.
   7. identifiant en dur   une colonne qui porte le nom d'un type d'identifiant
                           externe (doi, orcid, swhid...) : ces identifiants
                           vivent dans Identifier, jamais en colonne
+  8. cardinalite de join  une colonne dont la cardinalite est celle que la
+                          section Cardinalites reserve aux tables de jointure
+                          explicites : une telle relation ne se met pas dans un
+                          tableau de colonnes, elle a sa propre table
 
 Les domaines de reference, les index de patterns, les exemptions, les valeurs
 d'archivage interdites et les types d'identifiant externe ne sont PAS codes en
@@ -101,7 +105,11 @@ def analyse_modele(chemin):
         if courant and re.match(r"^\|\s*`", l):
             c = cellules(l)
             nom = c[0].strip("` ")
-            ents[courant]["cols"][nom] = {"valeurs": c[-1], "ligne": i + 1}
+            ents[courant]["cols"][nom] = {
+                "valeurs": c[-1],
+                "card": c[1] if len(c) > 1 else "",
+                "ligne": i + 1,
+            }
     # champ "Utilise par", bloc de texte entre le titre et le tableau
     texte = "\n".join(lignes)
     for bloc in re.split(r"\n(?=#{2,3} [A-Za-z_])", texte):
@@ -258,6 +266,20 @@ def controle(racine, chemin_modele):
                                f"colonne : c'est le rôle d'Identifier "
                                f"(codeType={col})"))
 
+    # 8. cardinalite reservee aux tables de jointure, dans un tableau de colonnes
+    m = re.search(r"^- `([^`]+)` = table de jointure explicite", "\n".join(lignes),
+                  re.M)
+    card_join = m.group(1) if m else None
+    if card_join:
+        for e, d in sorted(ents.items()):
+            for col, info in sorted(d["cols"].items()):
+                if info.get("card") == card_join:
+                    ecarts.append(("cardinalité de jointure", chemin_modele,
+                                   info["ligne"],
+                                   f"{e}.{col} porte la cardinalité {card_join}, "
+                                   f"que la section Cardinalités réserve aux tables "
+                                   f"de jointure explicites"))
+
     # 5. renvoi de fichier
     #
     # plan.md est exempte : nommer des fichiers qui n'existent pas encore est
@@ -318,7 +340,7 @@ def main():
         par_type.setdefault(t, []).append((f, l, msg))
     for t in ("FK sans cible", "FK fantôme", "domaine TPC",
               "index de pattern", "cycle de vie", "identifiant en dur",
-              "renvoi de fichier"):
+              "cardinalité de jointure", "renvoi de fichier"):
         if t not in par_type:
             continue
         print(f"{t} ({len(par_type[t])})")

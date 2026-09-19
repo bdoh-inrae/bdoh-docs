@@ -108,7 +108,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Quatre constats de l'audit de juillet, pas encore instruits               | -        | -      |
+| audit | Trois constats de l'audit de juillet, pas encore instruits                | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -877,15 +877,6 @@ les calculs de delta, la question de fond reste posée). Le point n'est pas
 le champ, c'est la gouvernance : un ADR vivant dont la décision n'est plus
 dans le modèle est une divergence entre les deux fichiers propriétaires.
 
-## C12. `Memory.mediaUrl` en cardinalité 0..* dans un tableau de colonnes
-
-La convention de lecture dit que les tableaux ne contiennent que des colonnes
-réelles, et les relations 0..* n'y figurent jamais. `mediaUrl 0..*` viole la
-règle : soit c'est un tableau PostgreSQL (TEXT[] ou JSONB) et il faut
-l'écrire (cardinalité 0..1, type array documenté), soit c'est une table
-fille `MemoryMedia` à créer. Le type array est probablement suffisant
-(les URLs ne sont référencées par rien), mais il faut le dire.
-
 ## C18. Obligation de l'agent variable selon les batchs, sans règle
 
 `agentType/agentId` sont obligatoires (1) sur ValidationBatch et
@@ -1167,6 +1158,45 @@ d'exister. Les deux lignes sont remplacées.
 Constat de nature documentaire, classé en `C` par l'audit : il aurait mérité un
 `D`. Signalé ici plutôt que reclassé, le constat étant soldé dans le même
 mouvement.
+
+
+## C12. `Memory.mediaUrl` en cardinalité 0..* dans un tableau de colonnes (clos)
+
+La convention de lecture dit que les tableaux ne contiennent que des colonnes
+réelles, et les relations 0..* n'y figurent jamais. `mediaUrl 0..*` viole la
+règle : soit c'est un tableau PostgreSQL (TEXT[] ou JSONB) et il faut
+l'écrire (cardinalité 0..1, type array documenté), soit c'est une table
+fille `MemoryMedia` à créer. Le type array est probablement suffisant
+(les URLs ne sont référencées par rien), mais il faut le dire.
+
+**Résolution.** Résolu le 19 septembre 2026. Le constat est plus net que son
+texte : dans ce fichier, `0..*` ne veut pas seulement dire "plusieurs", la
+section *Cardinalités* le définit comme "table de jointure explicite". Écrire
+`mediaUrl 0..*` affirmait donc qu'une table `memory_media` existe quelque part.
+Elle n'existe nulle part, et ne figure dans aucun index. C'était par ailleurs la
+seule cellule `0..*` des 62 tableaux de colonnes : un accident isolé, pas une
+classe.
+
+`mediaUrl` devient une colonne unique de type `TEXT[]`, cardinalité `0..1`, avec
+un littéral de tableau en valeurs possibles, suivant la forme déjà employée pour
+les colonnes JSON du modèle (`TransformationBatch.parameters`).
+
+**Ce qui a tranché contre la table fille**, et c'est l'argument de Louis, meilleur
+que les arguments de coût : `Memory` porte déjà `title`, `content`, `datetime` et
+son agent. Une table `MemoryMedia` qui porterait légende, date et auteur par
+fichier serait un Memory en moins bien. D'où la règle écrite dans la note : un
+Memory décrit un fait, `mediaUrl` l'illustre ; si une image mérite sa propre
+légende, elle mérite son propre Memory attaché à la même ressource.
+
+Les limites réelles d'un tableau PostgreSQL (pas de métadonnée par élément, pas
+de FK sur un élément) sont exactement ce dont ce cas n'a pas besoin. La
+portabilité hors PostgreSQL est sans objet, le projet étant engagé sur
+PostgreSQL et TimescaleDB.
+
+**Contrôle 8 ajouté à `verifie_modele.py`** : une colonne dont la cardinalité est
+celle que la section *Cardinalités* réserve aux tables de jointure explicites est
+un écart. La notation est lue dans le modèle, pas codée en dur. Le modèle n'a
+plus aucune cellule de ce genre, et n'en aura plus sans que l'outil le dise.
 
 
 ## C13. Colonnes en TitleCase contre la convention camelCase (clos)
@@ -2133,3 +2163,4 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-19 | C16 et C10 soldés : un scope d'unicité doit être calculable depuis la ligne, `Deployment` devient global           |
 | 2026-09-19 | `Deployment` perd son `code`, son `name` devient optionnel : un déploiement est situé, pas désigné                 |
 | 2026-09-19 | C21 et M15 ouverts, tous deux nés de l'instruction de C10                                                          |
+| 2026-09-19 | C12 soldé : `mediaUrl` devient un `TEXT[]`, et le contrôle 8 interdit la cardinalité de jointure en colonne        |
