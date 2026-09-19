@@ -74,10 +74,10 @@ ouvert (T4 dans `dev/points_ouverts.md`).
    que de le supposer : ils évoluent, les connaissances d'entraînement
    vieillissent.
 
-Pour traiter un constat de `dev/points_ouverts.md`, suivre le protocole en quatre
-temps de sa section *Comment on instruit un constat* : le constat, ce que dit le
-modèle aujourd'hui, ce que j'en pense, ce que ça changerait. Rien n'est écrit
-dans le modèle avant que Louis ait tranché.
+Pour traiter un point de `dev/points_ouverts.md`, suivre le protocole en quatre
+temps de `methode/methode.md`, section *Comment on instruit un point* : le
+constat, ce que dit le modèle aujourd'hui, ce que j'en pense, ce que ça
+changerait. Rien n'est écrit dans le modèle avant que Louis ait tranché.
 
 Un ADR est un **instantané daté**. Quand il énumère des tables ou des valeurs,
 cette liste reflète l'état au moment de la décision. La liste courante fait foi
