@@ -42,6 +42,26 @@ constat*. C'est là qu'elle vit, parce que c'est ce fichier qui porte les
 constats.
 
 
+## Écrire le critère, pas la correction
+
+Quand un constat porte sur un cas particulier, chercher la règle dont ce cas est
+une application, et écrire la règle. Une correction ponctuelle laisse revenir le
+même problème sur l'entité suivante ; un critère écrit le tranche d'avance.
+
+Deux corollaires, et ils comptent autant que la règle.
+
+**L'outil avant la vigilance.** Quand le critère est vérifiable par le modèle sur
+lui-même, écrire le contrôle dans `outils/verifie_modele.py` plutôt que la seule
+correction. La divergence de C8 était revenue trois fois avant qu'un contrôle la
+remplace. L'outil lit ses listes **dans** le modèle, jamais en dur : le jour où
+la règle change, il suit sans être modifié.
+
+**Le critère a un propriétaire, comme le reste.** Il s'écrit là où quelqu'un ira
+le chercher : la section *code* pour savoir qui porte un slug, la note
+d'`Identifier` pour les identifiants externes, la section *Suppression logique*
+pour les exemptions. Pas dans un ADR si personne n'a de raison d'ouvrir cet ADR.
+
+
 ## Une passe, un sujet
 
 Une correction de mise en forme et une modification de fond ne sont jamais dans

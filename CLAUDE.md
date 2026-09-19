@@ -41,6 +41,7 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 | `modele/modele_donnees.md`            | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
 | `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-068, alternatives écartées                                                 |
 | `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
+| `modele/constats_soldes.md`           | les **constats résolus**, texte d'origine et raisonnement de résolution. Une question tranchée ne s'y rouvre pas par oubli |
 | `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
 | `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |
 | `methode/methode.md`                  | la **méthode de travail** : fil de travail et commits, formalisme, tableaux, ponctuation, contrôles        |
@@ -58,14 +59,27 @@ ouvert (T4 dans `modele/chantier.md`).
 
 ## Par où commencer
 
-1. `methode/SOUL.md`, la posture. Le plus important pour bien démarrer.
+Une session type instruit **un constat**, pas le modèle entier. Lire dans cet
+ordre, et seulement ce dont le constat a besoin :
+
+1. `methode/SOUL.md`, la posture. Court, et le plus important pour bien démarrer.
 2. Ce fichier, pour la carte et les invariants.
-3. `modele/modele_donnees.md` en entier avant de modifier quoi que ce soit.
-4. `modele/decisions.md`, pour comprendre pourquoi avant de rouvrir.
-5. `modele/chantier.md`, pour savoir ce qui reste ouvert.
-6. `modele/sources.md`, pour les standards. Vérifier leur état en ligne plutôt
-   que de le supposer : ils évoluent, les connaissances d'entraînement
-   vieillissent.
+3. `modele/chantier.md`, pour savoir ce qui est ouvert et prendre le suivant.
+   Son tableau de *Triage* est le point d'entrée : il liste tout ce qui reste.
+4. Dans `modele/modele_donnees.md`, les **sections transversales** (Cardinalités,
+   code, Scopes d'unicité, Conventions de nommage, Patterns transversaux,
+   Suppression logique, enum contre Keyword) puis les **entités que le constat
+   touche**. Le fichier fait 3500 lignes ; le lire en entier à chaque session
+   coûte plus qu'il ne rapporte, et les trois vérificateurs rattrapent ce qu'une
+   lecture partielle laisserait passer.
+5. `modele/decisions.md`, les ADR que le constat cite, pour comprendre pourquoi
+   avant de rouvrir.
+6. `modele/sources.md` quand un standard est en jeu, et vérifier son état en
+   ligne plutôt que de le supposer : ils évoluent, les connaissances
+   d'entraînement vieillissent.
+
+`modele/constats_soldes.md` ne se lit pas d'avance : on y va quand on soupçonne
+qu'une question a déjà été tranchée.
 
 Pour traiter un constat de `modele/chantier.md`, suivre le protocole en quatre
 temps de sa section *Comment on instruit un constat* : le constat, ce que dit le
