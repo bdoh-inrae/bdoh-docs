@@ -154,6 +154,14 @@ pas par `code`. Le `code` est interne à BDOH.
 
 ## Scopes d'unicité du code
 
+**Un scope d'unicité doit être calculable depuis la ligne elle-même.** Si le
+parent de scope n'est pas une colonne de la table, le scope est global : une
+contrainte qui exigerait de remonter une hiérarchie ne s'exprime pas en index
+unique, et un trigger récursif serait disproportionné pour un slug de confort
+modifiable. C'est ce critère qui a tranché le cas de `Deployment` (constat C10) :
+ses sous-déploiements n'ont pas d'ancre propre, ils l'héritent par
+`parentDeployment`.
+
 ```
 Observatory           unique globalement
 Organization          unique globalement
@@ -172,7 +180,7 @@ Algorithm             unique globalement (version dans le slug)
 FeatureOfInterest     unique globalement
 Site                  unique par Observatory
 Station               unique par Site
-Deployment            unique par Station
+Deployment            unique globalement
 TimeSeries            unique par ancre (Observatory, Site ou Station)
 Datastream            unique par ancre (Observatory, Site ou Station)
 TransferFunction      unique par ancre (Observatory, Site ou Station)
@@ -2268,7 +2276,7 @@ HistoricalProject, Responsibility, Identifier, Memory, KeywordAssignment
   qui porte l'explication canonique (deux axes orthogonaux, écart volontaire
   par rapport à ODM2).
 - Plage temporelle couverte : non stockée. `phenomenonTimeStart` et `phenomenonTimeEnd` de la série sont calculés à la demande (MIN/MAX du phenomenonTime des ValidatedObservations), exposés en lecture seule par l'API. Recomposés en l'intervalle `phenomenonTime` à l'export STA.
-- code unique par Station.
+- code unique par ancre (Observatory, Site ou Station).
 
 | Champ                  | Cardinalité | Définition                                     | Valeurs possibles                                          |
 |------------------------|-------------|------------------------------------------------|------------------------------------------------------------|
@@ -3219,7 +3227,7 @@ Identifier, Memory, KeywordAssignment
 - aggregationStatistic et temporalRegularity : voir la note de Datastream,
   qui porte l'explication canonique.
 - anchorType + anchorId : propriété d'identité figée à la création, dérivée des TimeSeries d'entrée (qui partagent une ancre, sinon la jonction est refusée : pas d'agrégation multi-stations). Cohérente par construction, jamais remontée en lecture. Règle complète : voir Pattern TPC anchor.
-- code unique par Station.
+- code unique par ancre (Observatory, Site ou Station).
 
 | Champ                     | Cardinalité | Définition                             | Valeurs possibles                                               |
 |---------------------------|-------------|----------------------------------------|-----------------------------------------------------------------|

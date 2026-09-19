@@ -106,7 +106,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Six constats de l'audit de juillet, pas encore instruits                  | -        | -      |
+| audit | Quatre constats de l'audit de juillet, pas encore instruits               | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -808,15 +808,6 @@ Deux avertissements de lecture, vérifiables sans rien instruire :
   quand même, sans renumérotation : renuméroter casserait le lien avec le texte
   d'origine. À démêler à l'instruction.
 
-## C10. Scope d'unicité de `Deployment.code` incompatible avec son ancrage
-
-Les scopes déclarent "Deployment unique par Station", mais `Deployment` peut
-être ancré sur un Site, ou n'avoir aucun ancrage (`anchorType 0..1`, null si
-autonome, cas des sous-déploiements sur plateforme). Le scope est indéfini
-pour ces deux cas. Piste : "unique par ancre, unique globalement si sans
-ancre", ou plus simple : "unique par ancre du déploiement racine de sa
-hiérarchie" ; à trancher, puis corriger la table des scopes.
-
 ## C11. ADR-013 et ADR-023 sans trace dans le modèle ni statut "remplacée"
 
 `variableType` (ADR-013, intensive/extensive) et `samplingPeriodStart/End/
@@ -837,12 +828,6 @@ règle : soit c'est un tableau PostgreSQL (TEXT[] ou JSONB) et il faut
 l'écrire (cardinalité 0..1, type array documenté), soit c'est une table
 fille `MemoryMedia` à créer. Le type array est probablement suffisant
 (les URLs ne sont référencées par rien), mais il faut le dire.
-
-## C16. Notes "code unique par Station" contre scope "unique par ancre"
-
-Les notes de `TimeSeries` et `TransformedTimeSeries` disent "code unique par
-Station" alors que la table des scopes dit "unique par ancre (Observatory,
-Site ou Station)". La table des scopes fait foi ; corriger les deux notes.
 
 ## C18. Obligation de l'agent variable selon les batchs, sans règle
 
@@ -1062,6 +1047,69 @@ verdict). Les quatre autres (`CalibrationBatch`, `SamplingBatch`,
 leur `active|archived` était `archivedAt` écrit en enum, avec la date en moins.
 Ils perdent `status` et gagnent `archivedAt`. Le cas `AnalysisBatch`, que l'audit
 trouvait le plus étrange, l'était exactement pour cette raison.
+
+
+## C10. Scope d'unicité de `Deployment.code` incompatible avec son ancrage (clos)
+
+Les scopes déclarent "Deployment unique par Station", mais `Deployment` peut
+être ancré sur un Site, ou n'avoir aucun ancrage (`anchorType 0..1`, null si
+autonome, cas des sous-déploiements sur plateforme). Le scope est indéfini
+pour ces deux cas. Piste : "unique par ancre, unique globalement si sans
+ancre", ou plus simple : "unique par ancre du déploiement racine de sa
+hiérarchie" ; à trancher, puis corriger la table des scopes.
+
+**Résolution.** Résolu le 19 septembre 2026. Le constat relevait un scope
+indéfini ; l'instruction a trouvé mieux qu'indéfini, une contradiction : la table
+des scopes disait "unique par Station" quand la colonne `code` de `Deployment`
+disait déjà "Slug unique globalement". Les deux ne pouvaient pas avoir raison.
+
+**Piège à signaler** : la règle qui solde C16, "la table des scopes fait foi",
+donne ici la mauvaise réponse, puisque C10 conteste précisément cette table.
+C'est la différence entre un `D` et un `C`.
+
+**Ce qui tranche est calculatoire.** Un scope d'unicité doit être calculable
+depuis la ligne elle-même, sinon il ne s'exprime pas en index unique. Toutes les
+entrées de la table le vérifient (`Site.observatory`, `Station.site`,
+`anchorType`/`anchorId` pour les séries et les fonctions) sauf `Deployment` : un
+sous-déploiement n'a pas d'ancre propre, il l'hérite en remontant
+`parentDeployment`. "Unique par Station" y exigerait un trigger récursif, pour
+une contrainte de confort sur un slug modifiable.
+
+`Deployment` devient donc **unique globalement**, ce que sa colonne disait déjà,
+et ce qui est cohérent avec sa famille : `Sensor`, `Actuator`, `Sampler`,
+`Platform`, `Kit` et `SamplingBatch` le sont tous, et un Deployment est l'acte
+qui les met en place. Les deux autres issues sont écartées : "unique par ancre,
+globalement si sans ancre" est une règle à deux régimes qui se contredit dès
+qu'un sous-déploiement change de parent, et "unique par ancre du déploiement
+racine" est la version exactement non calculable.
+
+**Le critère est écrit** en tête de la section des scopes, pour que la prochaine
+entité n'ait pas à le redécouvrir.
+
+**Relevé en séance, non instruit** : Louis note qu'un déploiement ne reçoit
+guère de nom en pratique, sauf s'il est autonome, et que le slug de confort vaut
+surtout pour les objets physiques que les gens désignent par leur nom. La
+question de savoir si `Deployment` a besoin d'un `code` obligatoire (la règle du
+modèle étant "là où il existe, il est obligatoire") reste entière. À reprendre
+avec C20, qui possède déjà la nomenclature.
+
+
+## C16. Notes "code unique par Station" contre scope "unique par ancre" (clos)
+
+Les notes de `TimeSeries` et `TransformedTimeSeries` disent "code unique par
+Station" alors que la table des scopes dit "unique par ancre (Observatory,
+Site ou Station)". La table des scopes fait foi ; corriger les deux notes.
+
+**Résolution.** Résolu le 19 septembre 2026, sans arbitrage : trois sources
+disaient le même fait, deux étaient d'accord. La table des scopes et les colonnes
+`code` des deux tableaux disent "unique par ancre" ; seules les deux notes
+disaient encore "unique par Station", résidu d'avant l'ancrage à trois échelles.
+Telle quelle, la note interdisait à une série de chimie ancrée sur un Site
+d'exister. Les deux lignes sont remplacées.
+
+Constat de nature documentaire, classé en `C` par l'audit : il aurait mérité un
+`D`. Signalé ici plutôt que reclassé, le constat étant soldé dans le même
+mouvement.
 
 
 ## C13. Colonnes en TitleCase contre la convention camelCase (clos)
@@ -2025,3 +2073,4 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                     |
 | 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste              |
 | 2026-09-19 | M10 soldée par ADR-068 : `ControlObservation` est groupée par sa cible, pas par un flux. Trois structures écartées |
+| 2026-09-19 | C16 et C10 soldés : un scope d'unicité doit être calculable depuis la ligne, `Deployment` devient global           |
