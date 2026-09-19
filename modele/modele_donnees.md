@@ -521,14 +521,11 @@ corriger.
 **Exemptions**, trois familles, dont aucune ligne n'est référencée par une autre
 relation.
 
-- Les **tables de jointure et d'affectation** : `specimen_parents`,
-  `transformationbatch_inputseries`, `bundle_series`, `dataset_resource`,
-  `KeywordAssignment`, `KeywordRequirement`. Leurs lignes se suppriment
-  physiquement ; l'acte qui les a consommées reste tracé ailleurs. Un cas reste
-  ouvert et n'est pas tranché ici : `transferfunctionset_function`, qui porte
-  déjà `validFrom`/`validTo` et dont M14 soutient qu'elle encode de l'histoire,
-  donc qu'elle ne doit pas être supprimable. `person_organization` a quitté cette
-  liste : devenue `Affiliation`, elle porte son propre `archivedAt` (ADR-067).
+- Les **tables d'affectation** : `KeywordAssignment`, `KeywordRequirement`.
+  Une ligne y dit une classification courante ou une règle de configuration, rien
+  du passé : la retirer n'efface aucune affirmation. Critère général d'exemption
+  d'une jointure, écrit en instruisant M14 : **elle s'exempte si sa ligne ne dit
+  rien du passé.**
 - Les **tables de valeurs**, les points eux-mêmes : `Observation`,
   `ValidatedObservation`, `AnalysisObservation`, `Transformation`,
   `TransferFunctionPoint`, `TransferFunctionParameter`, `CalibrationParameter`.
@@ -538,6 +535,16 @@ relation.
   `Observation`. Rien ne la rend jamais obsolète au sens où une station ou un jeu
   de barème peuvent l'être. M10 reste ouvert sur la conséquence : une ligne
   saisie par erreur n'a aujourd'hui aucune sortie.
+
+Cinq jointures ont quitté cette liste en septembre 2026, toutes pour la même
+raison : leur ligne affirme quelque chose sur le passé, et la supprimer
+physiquement réécrivait cette affirmation sans laisser de trace.
+`transferfunctionset_function` dit quelle courbe s'appliquait quand (M14),
+`transformationbatch_inputseries` ce qu'un calcul a consommé, `dataset_resource`
+ce qu'un export livré contenait, `specimen_parents` de quel échantillon un autre
+dérive, `bundle_series` ce qu'un bundle regroupait au moment où il a reçu un DOI.
+Elles portent désormais `archivedAt` comme les entités. `person_organization` en
+était sortie la veille, devenue `Affiliation` (ADR-067).
 
 `Specimen`, à l'inverse, est un objet physique réel (un flacon, un prélèvement)
 qui peut être détruit ou épuisé. Les deux axes s'y lisent bien : son `status`
@@ -2778,12 +2785,13 @@ PreparationBatch (filiation), Specimen (parents et enfants)
   preparationBatch renseigné ; un Specimen issu d'un SamplingBatch n'apparaît
   jamais comme childSpecimen.
 
-| Champ              | Cardinalité | Définition                          | Valeurs possibles  |
-|--------------------|-------------|-------------------------------------|--------------------|
-| `id`               | 1           | Identifiant technique, clé primaire | uuid               |
-| `childSpecimen`    | 1 →Spec     | Specimen enfant produit             | → Specimen         |
-| `parentSpecimen`   | 1 →Spec     | Specimen parent consommé            | → Specimen         |
-| `preparationBatch` | 1 →PBat     | Préparation ayant produit l'enfant  | → PreparationBatch |
+| Champ              | Cardinalité | Définition                          | Valeurs possibles              |
+|--------------------|-------------|-------------------------------------|--------------------------------|
+| `id`               | 1           | Identifiant technique, clé primaire | uuid                           |
+| `childSpecimen`    | 1 →Spec     | Specimen enfant produit             | → Specimen                     |
+| `parentSpecimen`   | 1 →Spec     | Specimen parent consommé            | → Specimen                     |
+| `preparationBatch` | 1 →PBat     | Préparation ayant produit l'enfant  | → PreparationBatch             |
+| `archivedAt`       | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z" |
 
 <div class="page-break"></div>
 
@@ -2987,13 +2995,17 @@ transferfunctionset_function (les TF composant le jeu, avec leur période d'appl
 - Relie un TFSet aux TransferFunction qu'il compose (many-to-many : une TF peut appartenir à plusieurs TFSet, un TFSet contient une ou plusieurs TF).
 - validFrom/validTo donnent la plage temporelle d'application de cette TF dans ce TFSet précis : c'est ici que vit la succession des courbes (courbe A jusqu'en 2015, courbe B ensuite...).
 - La même TF peut avoir des périodes d'application différentes dans deux TFSet distincts.
+- Une seule TF s'applique à un instant donné dans un TFSet : les périodes ne se chevauchent pas. Invariant applicatif, à porter (S3), conforme à la règle d'HydroPortail sur les courbes de tarage.
+- Deux gestes distincts, à ne pas confondre. Le monde a changé (une crue modifie le lit, une nouvelle courbe prend le relais) : on ferme la ligne par `validTo` et on en ouvre une autre, l'ancienne reste et raconte l'histoire vraie. La saisie était fausse (mauvaise date de bascule, courbe qui n'aurait jamais dû être là) : c'est `archivedAt`, et on saisit la bonne ligne.
+- **Limite assumée** (M14, ADR-054) : un `TransformationBatch` ne mémorise pas quelle TF il a réellement appliquée à quel instant, il mémorise le TFSet et laisse la résolution se refaire à la lecture. Modifier une composition réécrit donc l'explication des calculs passés, sans que les valeurs stockées changent. `archivedAt` rend la modification visible et horodatée, il ne la rend pas impossible. Quand un état de calcul a une valeur scientifique durable, le geste prévu est le fork curé (ADR-054), et le fond relève de S4.
 
-| Champ                 | Cardinalité | Définition                                  | Valeurs possibles      |
-|-----------------------|-------------|---------------------------------------------|------------------------|
-| `transferFunctionSet` | 1 →TFS      | Jeu parent                                  | → TransferFunctionSet  |
-| `transferFunction`    | 1 →TF       | Fonction incluse dans le jeu                | → TransferFunction     |
-| `validFrom`           | 1           | Début d'application de cette TF dans ce jeu | "2015-01-01T00:00:00Z" |
-| `validTo`             | 0..1        | Fin d'application, null si courante         | null                   |
+| Champ                 | Cardinalité | Définition                                  | Valeurs possibles              |
+|-----------------------|-------------|---------------------------------------------|--------------------------------|
+| `transferFunctionSet` | 1 →TFS      | Jeu parent                                  | → TransferFunctionSet          |
+| `transferFunction`    | 1 →TF       | Fonction incluse dans le jeu                | → TransferFunction             |
+| `validFrom`           | 1           | Début d'application de cette TF dans ce jeu | "2015-01-01T00:00:00Z"         |
+| `validTo`             | 0..1        | Fin d'application, null si courante         | null                           |
+| `archivedAt`          | 0..1        | Horodatage d'archivage logique              | null \| "2024-01-01T00:00:00Z" |
 
 ---
 
@@ -3146,14 +3158,15 @@ TransformedTimeSeries (observations)
 - Un batch peut prendre plusieurs séries en entrée ; une même série peut alimenter plusieurs batchs.
 - N'accepte que `TimeSeries` et `TransformedTimeSeries` : une TransferFunction n'est pas une entrée de calcul, elle est désignée par `TransformationBatch.transferFunctionSet` ; une ControlObservation est un contrôle, pas une source. Sous-ensemble strict du domaine `seriesType`, comme le permet le pattern.
 - Le rôle de chaque entrée, quand le script en distingue, est porté par `TransformationBatch.parameters` et non ici : cette table dit quelles séries, pas comment le script les emploie.
-- Exemptée de suppression logique comme les autres jointures (voir Suppression logique) : une ligne peut être retirée, le batch qui l'a consommée reste la trace de l'acte.
+- Plus exemptée de suppression logique depuis M14 : sa ligne dit ce qu'un calcul passé a consommé, donc elle parle du passé. Retirer une entrée d'un batch archivé se fait par `archivedAt`, jamais par suppression physique.
 - Intégrité du couple seriesType/seriesId garantie par trigger BEFORE INSERT/UPDATE, comme tout lien TPC.
 
-| Champ                 | Cardinalité | Définition                | Valeurs possibles                       |
-|-----------------------|-------------|---------------------------|-----------------------------------------|
-| `transformationBatch` | 1 →TBat     | Batch consommateur        | → TransformationBatch                   |
-| `seriesType`          | 1           | Type de la série d'entrée | `TimeSeries` \| `TransformedTimeSeries` |
-| `seriesId`            | 1           | UUID de la série d'entrée | uuid                                    |
+| Champ                 | Cardinalité | Définition                     | Valeurs possibles                       |
+|-----------------------|-------------|--------------------------------|-----------------------------------------|
+| `transformationBatch` | 1 →TBat     | Batch consommateur             | → TransformationBatch                   |
+| `seriesType`          | 1           | Type de la série d'entrée      | `TimeSeries` \| `TransformedTimeSeries` |
+| `seriesId`            | 1           | UUID de la série d'entrée      | uuid                                    |
+| `archivedAt`          | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"          |
 
 ---
 
@@ -3375,11 +3388,12 @@ KeywordAssignment
 *Note* : Extensible sans migration : ajouter un type = ajouter une valeur à l'enum seriesType.
        Intégrité garantie par trigger BEFORE INSERT/UPDATE (pattern TPC agent).
 
-| Champ        | Cardinalité | Définition                   | Valeurs possibles                                                                     |
-|--------------|-------------|------------------------------|---------------------------------------------------------------------------------------|
-| `bundleId`   | 1 →Bun      | Bundle parent                | → Bundle                                                                              |
-| `seriesType` | 1           | Type de la série ou fonction | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
-| `seriesId`   | 1           | UUID de la série ou fonction | uuid                                                                                  |
+| Champ        | Cardinalité | Définition                     | Valeurs possibles                                                                    |
+|--------------|-------------|--------------------------------|--------------------------------------------------------------------------------------|
+| `bundleId`   | 1 →Bun      | Bundle parent                  | → Bundle                                                                             |
+| `seriesType` | 1           | Type de la série ou fonction   | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
+| `seriesId`   | 1           | UUID de la série ou fonction   | uuid                                                                                 |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                                       |
 
 ---
 
@@ -3430,11 +3444,12 @@ dataset_resource (les ressources BDOH incluses dans l'export)
 - Relie un Dataset aux ressources BDOH effectivement exportées (pattern TPC series).
 - Pas de bornes temporelles par ressource : la fenêtre est globale au Dataset. Un panier sur des périodes hétérogènes se fait en plusieurs exports (plusieurs Dataset, plusieurs DOI).
 
-| Champ        | Cardinalité | Définition                    | Valeurs possibles                                                                     |
-|--------------|-------------|-------------------------------|---------------------------------------------------------------------------------------|
-| `dataset`    | 1 →Dat      | Dataset parent                | → Dataset                                                                             |
-| `seriesType` | 1           | Type de la ressource exportée | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
-| `seriesId`   | 1           | UUID de la ressource          | uuid                                                                                  |
+| Champ        | Cardinalité | Définition                     | Valeurs possibles                                                                    |
+|--------------|-------------|--------------------------------|--------------------------------------------------------------------------------------|
+| `dataset`    | 1 →Dat      | Dataset parent                 | → Dataset                                                                            |
+| `seriesType` | 1           | Type de la ressource exportée  | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
+| `seriesId`   | 1           | UUID de la ressource           | uuid                                                                                 |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                                       |
 
 ---
 

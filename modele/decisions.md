@@ -1378,6 +1378,32 @@ l'objet. Le contrôle 6 de `verifie_modele.py` se simplifie de la même façon, 
 `Deployment` et `TransformationBatch` cessent d'être un cas particulier : ils
 étaient déjà le cas général.
 
+**Second amendement du 19 septembre 2026 (constat M14) : le critère d'exemption
+des jointures.** Une table de jointure s'exempte de cycle de vie **si et
+seulement si sa ligne ne dit rien du passé.**
+
+L'exemption reposait jusque-là sur une propriété technique, "elle n'est
+référencée par rien", qui est vraie mais ne suffit pas : une ligne que personne
+ne référence peut quand même porter une affirmation historique, et la supprimer
+physiquement réécrit cette affirmation sans laisser de trace. Vérification faite
+table par table, seules deux des sept jointures passaient le vrai critère.
+
+Restent exemptées : `KeywordAssignment` et `KeywordRequirement`, classification
+courante et règle de configuration. Cessent de l'être et gagnent `archivedAt` :
+`transferfunctionset_function` (quelle courbe s'appliquait quand),
+`transformationbatch_inputseries` (ce qu'un calcul a consommé), `dataset_resource`
+(ce qu'un export livré contenait), `specimen_parents` (de quel échantillon un
+autre dérive), `bundle_series` (ce qu'un bundle regroupait quand il a reçu son
+DOI).
+
+Ce que l'amendement **ne** promet **pas** : `archivedAt` empêche la suppression,
+pas la modification. Modifier la composition d'un barème réécrit l'explication
+des calculs passés sans qu'aucune valeur ne change, parce qu'un
+`TransformationBatch` ne mémorise pas la résolution qu'il a faite. C'est un coût
+déjà assumé par ADR-054 (les entrées ne sont pas figées), le geste prévu est le
+fork curé, et le fond appartient à S4. L'apport d'`archivedAt` est de rendre la
+réécriture visible et horodatée au lieu de silencieuse.
+
 ---
 
 ## ADR-067. Person réduite à l'identité, Affiliation datée, et la frontière avec le compte utilisateur

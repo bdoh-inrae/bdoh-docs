@@ -106,7 +106,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Huit constats de l'audit de juillet, pas encore instruits                 | -        | -      |
+| audit | Sept constats de l'audit de juillet, pas encore instruits                 | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -431,6 +431,10 @@ Invariants déjà identifiés à porter (liste vivante, non exhaustive) :
   TimeSeries via TimeSeriesSource (l'invariant de cohérence lit son ancre figée).
 - Sur un Deployment en cascade, seul le Deployment racine porte anchorType/anchorId ;
   les enfants les laissent vides et héritent par remontée de parentDeployment.
+- Non-chevauchement des périodes dans un TFSet : à un instant donné, une seule
+  TransferFunction s'applique (`transferfunctionset_function`). Relevé en
+  instruisant M14, conforme à la règle d'HydroPortail sur les courbes de tarage.
+- Acyclicité des cinq FK auto-référentes (voir M13).
 
 ## S4. Historique des valeurs : propriété à écrire, pas à corriger
 Le recalcul d'une `TransformedTimeSeries` écrase les valeurs dans
@@ -858,19 +862,6 @@ parent) doit porter un ancrage (sinon la hiérarchie flotte sans lieu), et la
 période d'un Deployment enfant devrait être incluse dans celle de son parent
 (un capteur ne peut pas être déployé sur une bouée avant que la bouée le
 soit). À verser au registre INV-xxx (S3).
-
-## M14. `transferfunctionset_function` supprimable, mais porteuse d'histoire
-
-En tant que table de jointure, ses lignes sont physiquement supprimables. Or
-elles encodent quelle courbe s'appliquait quand dans un TFSet, information
-que les TransformationBatch passés référencent implicitement (le batch pointe
-le TFSet et une période ; le sens de ce pointeur dépend de l'état de la
-jointure au moment du calcul). Supprimer ou modifier une ligne réécrit
-silencieusement le sens d'un calcul passé. Les valeurs produites restent
-justes (stockées), mais le journal de méthode (ADR-054) devient mensonger.
-Piste : traiter cette jointure comme une association datée à part entière
-(fermeture par validTo, pas de suppression physique), exception écrite à
-l'exemption des jointures. Cohérent avec l'esprit de S4.
 
 # Constats soldés
 
@@ -1384,6 +1375,63 @@ particulier, et le contrôle 6 de `verifie_modele.py` se simplifie d'autant.
 Coût assumé : quatre colonnes, et les requêtes de position ou de responsabilité
 courante passent de `validTo IS NULL` à `validTo IS NULL AND archivedAt IS
 NULL`. C'est le coût que les autres tables portaient déjà.
+
+
+## M14. `transferfunctionset_function` supprimable, mais porteuse d'histoire (clos)
+
+En tant que table de jointure, ses lignes sont physiquement supprimables. Or
+elles encodent quelle courbe s'appliquait quand dans un TFSet, information
+que les TransformationBatch passés référencent implicitement (le batch pointe
+le TFSet et une période ; le sens de ce pointeur dépend de l'état de la
+jointure au moment du calcul). Supprimer ou modifier une ligne réécrit
+silencieusement le sens d'un calcul passé. Les valeurs produites restent
+justes (stockées), mais le journal de méthode (ADR-054) devient mensonger.
+Piste : traiter cette jointure comme une association datée à part entière
+(fermeture par validTo, pas de suppression physique), exception écrite à
+l'exemption des jointures. Cohérent avec l'esprit de S4.
+
+**Résolution.** Résolu le 19 septembre 2026, second amendement d'ADR-066, et
+élargi en route : le constat visait une table, l'instruction en a trouvé cinq.
+
+**Le constat tient.** Une ligne de `transferfunctionset_function` dit quelle
+courbe s'appliquait à quelles données, et un `TransformationBatch` ne mémorise
+pas la résolution qu'il a faite : il pointe le TFSet et laisse la réponse se
+recalculer à la lecture. Supprimer la ligne ne laissait aucune trace.
+
+**Mais la piste était à relire dans le cadre de S7.** Elle proposait "fermeture
+par `validTo`, pas de suppression physique" ; or `validTo` dit ici la période des
+données auxquelles la courbe s'applique, c'est du temps du monde. Ce qu'il
+fallait, c'est `archivedAt`. Les deux gestes cohabitent maintenant sans
+ambiguïté : une crue modifie le lit et une nouvelle courbe prend le relais, on
+ferme par `validTo` et l'ancienne ligne raconte l'histoire vraie ; la bascule
+avait été saisie à la mauvaise date, on archive et on ressaisit.
+
+**Le critère a remplacé la liste.** L'exemption reposait sur "cette table n'est
+référencée par rien", vrai mais insuffisant. Le critère écrit est désormais :
+**une jointure s'exempte si sa ligne ne dit rien du passé.** Vérification faite,
+deux jointures sur sept le passaient. Les cinq autres gagnent `archivedAt` :
+`transferfunctionset_function`, `transformationbatch_inputseries`,
+`dataset_resource`, `specimen_parents`, `bundle_series`. La note de
+`transformationbatch_inputseries`, qui affirmait l'exemption, est corrigée.
+
+**Ce qui n'est pas promis, et qui est écrit dans la note.** `archivedAt` empêche
+la suppression, pas la modification. Un `UPDATE` sur une date de bascule réécrit
+toujours l'explication des calculs passés sans qu'aucune valeur ne change. Les
+trois façons de le bloquer vraiment (jointure bitemporelle, matérialisation de
+la résolution dans le batch, ou acceptation écrite) ont été pesées : les deux
+premières rouvrent ADR-054, qui refuse explicitement de figer les entrées. On
+retient la troisième. L'apport réel d'`archivedAt` est de rendre la réécriture
+visible et horodatée au lieu de silencieuse. Le fond reste à S4.
+
+**Vérifié côté métier.** HydroPortail confirme le comportement attendu : une
+station porte plusieurs courbes, chacune sur une ou plusieurs périodes de
+validité, une seule s'applique à une date donnée, et l'historique des courbes
+passées est conservé. Le non-chevauchement, que le modèle ne déclarait nulle
+part, est versé au registre d'invariants de S3.
+
+Nommage laissé tel quel : `transferfunctionset_function` reste en `snake_case`,
+la question de la passer en association datée nommée (comme `Affiliation`) n'a
+pas été tranchée et n'était pas nécessaire au constat.
 
 
 ## S1. TPC sans FK native : intégrité référentielle seulement applicative (clos, voir ADR-060)
@@ -1912,3 +1960,4 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5 |
 | 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée     |
 | 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                 |
+| 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste          |
