@@ -223,6 +223,23 @@ inhabituelle. Elle porte une vraie information (ces tables ne sont pas des
 entités référençables) et c'est un argument valable, mais un lecteur extérieur
 n'a aucune raison de la deviner. Elle est documentée, ce qui suffit peut-être.
 
+**Matière neuve au 19 septembre 2026**, à verser au point secondaire. Deux cas
+concrets sont apparus en instruisant M11 et M14, et ils ne sont pas traités
+pareil :
+
+- `person_organization` est devenue `Affiliation`, entité nommée, parce qu'elle a
+  gagné des attributs propres et qu'elle relie deux entités dans le temps. La
+  règle de nommage des associations datées demande alors un nom de rôle.
+- `transferfunctionset_function` a gagné `archivedAt` et porte déjà
+  `validFrom`/`validTo`, donc elle relie elle aussi deux entités dans le temps,
+  mais elle a gardé son nom en `snake_case`. Non tranché, faute de nécessité.
+
+Le modèle a donc aujourd'hui deux associations datées nommées différemment sans
+critère écrit qui les sépare. Louis demande explicitement (19 septembre 2026) que
+la nomenclature soit reprise d'ensemble pour l'uniformiser et l'aligner sur des
+bonnes pratiques reconnues, plutôt que cas par cas. C'est le même travail que le
+reste de ce constat, à faire en une fois.
+
 **À instruire avant le premier `CREATE TABLE`**, pas avant. Rien n'est implémenté,
 donc rien ne presse ; mais l'arbitrage devient coûteux dès la première migration.
 
