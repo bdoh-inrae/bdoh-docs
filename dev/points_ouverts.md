@@ -45,45 +45,11 @@ intégral. Ils sont hors du fil de lecture mais restent citables, et surtout ils
 section *Décisions remplacées* de `modele/decisions.md`.
 
 
-# Comment on instruit un constat
+# Comment on instruit un point
 
-Un constat à la fois, dans l'ordre qu'on veut : je propose le suivant, Louis
-prend celui-là ou un autre.
-**Rien n'est écrit dans le modèle avant que Louis ait tranché.** Ce fichier
-recense ; il ne se vide pas tout seul.
-
-Chaque constat est présenté dans cet ordre, en quatre temps :
-
-1. **Le constat**, tel qu'il est écrit ici. Pas reformulé en mieux : si sa
-   rédaction est mauvaise, c'est un fait à signaler, pas à corriger en passant.
-2. **Ce que dit le modèle aujourd'hui.** L'extrait exact concerné, tableau ou
-   section, recopié. Pas un résumé : Louis doit pouvoir juger sur pièce sans
-   ouvrir le fichier.
-3. **Ce que j'en pense.** Le constat tient-il ? Si oui, quelles options, ce qui
-   les distingue, et une recommandation assumée. Si non, l'argument qui l'écarte.
-4. **Ce que ça changerait.** Les tableaux en avant et après, alignés, dès qu'une
-   modification est en jeu.
-
-Puis Louis tranche. Ensuite seulement, l'édition.
-
-Trois situations arrêtent la marche plutôt que de la forcer :
-
-- **Louis ne comprend pas.** Je réexplique autrement, par un exemple, un schéma,
-  le besoin métier. Je ne change pas d'avis pour faire passer (réflexe 8 de
-  `methode/SOUL.md`). Une proposition juste qu'il ne peut pas valider ne sert à
-  rien, mais l'abandonner sous la friction ferait perdre une bonne solution.
-- **Le constat cache une question plus large.** On le sort du fil, il ouvre son
-  propre plan. Le forcer dans une session de passage en revue le traiterait mal.
-- **On a changé de sujet.** Je le dis, et c'est le moment de vider le contexte
-  plutôt que de traîner l'ancien (réflexe 9).
-
-Fin d'un constat, toujours l'une de ces trois sorties :
-
-| Sortie                | Ce qu'on écrit                                                                 |
-|-----------------------|--------------------------------------------------------------------------------|
-| Reste ouvert          | il rejoint sa lettre, avec ce que l'instruction a clarifié                     |
-| Réglé, ou écarté      | il descend en *Constats soldés*, avec la raison écrite                         |
-| Décision structurante | en plus, un ADR dans `modele/decisions.md`, qui devient le porteur du pourquoi |
+Le protocole en quatre temps vit dans `methode/methode.md`, section *Comment on
+instruit un point* : c'est une manière de travailler, pas un contenu de ce
+fichier.
 
 
 # Triage
@@ -116,21 +82,6 @@ nature et leur sévérité. C'est donc là qu'on prend le travail en priorité. 
 fois la boîte vide, restent `M9` (seul sujet de fond, session dédiée), `C19`,
 `C20`, puis `T3`.
 
-
-# Forces, état de référence à ne pas casser par mégarde
-
-- Séparation couche IoT (`Datastream`, `Observation`) et couche métier
-  (`TimeSeries`, `ValidatedObservation`, `TransformedTimeSeries`), cousue par
-  `TimeSeriesSource`.
-- `TimeSeries` comme contrat analytique stable.
-- Traçabilité par Batch (PROV-O) cohérente, désormais étendue à la chimie
-  (`AnalysisBatch`).
-- Séparation UUID (identité) et `code` (confort).
-- Règle enum SQL contre Keyword fondée sur un critère de fond (ADR-058).
-- Bornes temporelles calculées plutôt que stockées.
-- Incertitude modélisée par un générateur (TransferFunctionParameter +
-  covariance) plutôt que par des tirages stockés (ADR-056, ADR-057).
-- Dataset comme reçu d'export, BDOH n'archive pas (ADR-055).
 
 # C. Constats concrets
 
@@ -251,6 +202,36 @@ reste de ce constat, à faire en une fois.
 **À instruire avant le premier `CREATE TABLE`**, pas avant. Rien n'est implémenté,
 donc rien ne presse ; mais l'arbitrage devient coûteux dès la première migration.
 
+## C21. Qui porte un `code`, et pourquoi : passe de vérification
+
+Ouvert le 19 septembre 2026, en instruisant C10. La section *code* liste les
+entités qui portent un slug et celles qui n'en portent pas, chacune de ces
+dernières avec sa raison écrite. Les porteurs, eux, n'ont jamais été justifiés un
+par un : la liste s'est constituée par ajouts successifs.
+
+`Deployment` en est sorti le jour même, et son cas a fait apparaître le critère
+qui manquait :
+
+> Un `code` se justifie quand l'objet est **désigné** par les gens, c'est-à-dire
+> quand quelqu'un le tape pour le retrouver. Il ne se justifie pas quand l'objet
+> est **situé** par ses autres colonnes, auquel cas le slug est une coordonnée
+> redondante de plus, et obligatoire il se remplit de "truc-1", "truc-2".
+
+Une passe rapide sur les 23 porteurs, avant le retrait de `Deployment`, donne 21
+cas nets, un cas limite et un cas à retirer. Elle vaut ce que vaut une passe
+rapide : c'est justement ce qu'il faut refaire proprement.
+
+**À instruire** : reprendre chaque porteur avec le critère ci-dessus, écrire la
+justification là où elle manque, et trancher le seul cas limite identifié,
+`Datastream`. Un Datastream est dérivable de son Deployment et de sa property,
+donc situé au sens du critère ; mais on le navigue vraiment, donc désigné en
+pratique. Les deux lectures se défendent, et c'est exactement le genre de cas que
+le critère doit savoir trancher pour valoir quelque chose.
+
+Cousin de C20 sans le recouvrir : C20 possède la **façon d'écrire** les noms
+(casse, conventions PostgreSQL), C21 possède **qui en a besoin**.
+
+
 # M. Points de modélisation à clarifier
 
 ## M9. Données d'expérience de terrain : une valeur issue d'un fit sur une série courte
@@ -352,36 +333,6 @@ Ce qui manque, le chaînon de provenance par point :
   ExperimentBatch conçu, vérifier si CalibrationBatch devrait stocker ses
   points bruts de la même façon (aujourd'hui il ne garde que les paramètres),
   sans forcer l'unification si les besoins divergent.
-
-## C21. Qui porte un `code`, et pourquoi : passe de vérification
-
-Ouvert le 19 septembre 2026, en instruisant C10. La section *code* liste les
-entités qui portent un slug et celles qui n'en portent pas, chacune de ces
-dernières avec sa raison écrite. Les porteurs, eux, n'ont jamais été justifiés un
-par un : la liste s'est constituée par ajouts successifs.
-
-`Deployment` en est sorti le jour même, et son cas a fait apparaître le critère
-qui manquait :
-
-> Un `code` se justifie quand l'objet est **désigné** par les gens, c'est-à-dire
-> quand quelqu'un le tape pour le retrouver. Il ne se justifie pas quand l'objet
-> est **situé** par ses autres colonnes, auquel cas le slug est une coordonnée
-> redondante de plus, et obligatoire il se remplit de "truc-1", "truc-2".
-
-Une passe rapide sur les 23 porteurs, avant le retrait de `Deployment`, donne 21
-cas nets, un cas limite et un cas à retirer. Elle vaut ce que vaut une passe
-rapide : c'est justement ce qu'il faut refaire proprement.
-
-**À instruire** : reprendre chaque porteur avec le critère ci-dessus, écrire la
-justification là où elle manque, et trancher le seul cas limite identifié,
-`Datastream`. Un Datastream est dérivable de son Deployment et de sa property,
-donc situé au sens du critère ; mais on le navigue vraiment, donc désigné en
-pratique. Les deux lectures se défendent, et c'est exactement le genre de cas que
-le critère doit savoir trancher pour valoir quelque chose.
-
-Cousin de C20 sans le recouvrir : C20 possède la **façon d'écrire** les noms
-(casse, conventions PostgreSQL), C21 possède **qui en a besoin**.
-
 
 ## M15. Un `Deployment` ne peut être rattaché à aucun projet ni campagne
 
@@ -919,26 +870,15 @@ par oubli.
 
 # Journal
 
-| Date       | Événement                                                                                                          |
-|------------|--------------------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification des deux fichiers de points ouverts en un seul (alors chantier.md et points_ouverts.md)                |
-| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                        |
-| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24             |
-| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                        |
-| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14                 |
-| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage            |
-| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points                 |
-| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15                     |
-| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py`        |
-| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait             |
-| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7            |
-| 2026-09-18 | S7 ouverte : la liste des tables fermées par `validTo` d'ADR-066 est probablement trop restrictive                 |
-| 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5     |
-| 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée         |
-| 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                     |
-| 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste              |
-| 2026-09-19 | M10 soldée par ADR-068 : `ControlObservation` est groupée par sa cible, pas par un flux. Trois structures écartées |
-| 2026-09-19 | C16 et C10 soldés : un scope d'unicité doit être calculable depuis la ligne, `Deployment` devient global           |
-| 2026-09-19 | `Deployment` perd son `code`, son `name` devient optionnel : un déploiement est situé, pas désigné                 |
-| 2026-09-19 | C21 et M15 ouverts, tous deux nés de l'instruction de C10                                                          |
-| 2026-09-19 | C12 soldé : `mediaUrl` devient un `TEXT[]`, et le contrôle 8 interdit la cardinalité de jointure en colonne        |
+Les événements qui touchent **ce fichier lui-même** : unification,
+renumérotation, changement de lettre d'un point, déménagement. Pas les points
+fermés : chacun porte déjà sa date et sa raison dans `dev/points_fermes.md`, et
+les répéter ici en ferait une seconde vérité.
+
+| Date       | Événement                                                                                               |
+|------------|---------------------------------------------------------------------------------------------------------|
+| 2026-08-14 | Unification des deux fichiers de points ouverts en un seul (alors chantier.md et points_ouverts.md)     |
+| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                             |
+| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24  |
+| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage |
+| 2026-09-19 | Les points fermés sortent dans `dev/points_fermes.md`, et le fichier entre dans `dev/`                  |

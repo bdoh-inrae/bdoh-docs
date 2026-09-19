@@ -104,7 +104,11 @@ ADR. Ne pas modifier l'un de ces points sans ouvrir une décision.
 7. **Bornes temporelles des flux calculées**, pas stockées (ADR-050).
 8. **UUID = identité pérenne**, cible de tout lien ou citation. `code` = confort
    modifiable, jamais cité ni partagé (ADR-009, ADR-027).
-9. **BDOH n'archive pas.** Les snapshots figés citables vivent sur l'entrepôt
+9. **Traçabilité par Batch**, cohérente sur toute la chaîne et étendue à la
+   chimie (`AnalysisBatch`). Un acte de production est un Batch, pas un champ.
+10. **Incertitude modélisée par un générateur** (`TransferFunctionParameter` plus
+   covariance), jamais par des tirages stockés (ADR-056, ADR-057).
+11. **BDOH n'archive pas.** Les snapshots figés citables vivent sur l'entrepôt
    externe (Dataverse, RDG). `Dataset` est un reçu d'export, pas un conteneur de
    données (ADR-055). La TTS est vivante ; le fork curé et le Dataset couvrent
    les besoins de citation sans versionnement automatique (ADR-054).
