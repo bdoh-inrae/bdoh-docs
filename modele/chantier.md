@@ -168,6 +168,12 @@ reconstituer le lien direct flux vers System.
 tranché explicitement, avec son coût d'export, plutôt que rester une régularité
 implicite. Sujet lié à V1 (CS API comme cible v2).
 
+**Recoupement à vérifier**, relevé le 18 septembre 2026 : C10 touchait le même
+objet par un autre bout. Il est soldé depuis, et `Deployment` y a perdu son
+`code`, donc il n'est plus adressable par un slug du tout. Vérifier si ça change
+quelque chose à la comparaison avec CS API ci-dessus, où un `System` est
+adressable seul.
+
 ## C20. La convention de nommage est cohérente, mais ce n'est pas celle de PostgreSQL
 
 Question posée le 14 août 2026 : cette convention est-elle solide, compréhensible
@@ -625,10 +631,11 @@ note est donc autorisée par le domaine et refusée par la table. Le domaine ét
 plus petit est légitime : il n'y a rien à corriger, seulement une raison à écrire
 dans la note de `Memory`, ou `Memory` à retirer du domaine.
 
-**Résolution prévue** : non pas une correction ponctuelle mais le contrôle 7 de
-`outils/verifie_modele.py` (passe 5 du plan), qui compare chaque domaine
-`resourceType` à son index *Utilisé par*. Corriger à la main laisserait la
-récidive ouverte, et D2 vient d'en donner la preuve.
+**Résolution prévue** : non pas une correction ponctuelle mais un contrôle neuf
+de `outils/verifie_modele.py`, qui compare chaque domaine `resourceType` à son
+index *Utilisé par*. Corriger à la main laisserait la récidive ouverte, et D2
+vient d'en donner la preuve. Le numéro 7 que visait cette note est désormais pris
+par le contrôle des identifiants en dur ; celui-ci sera le neuvième.
 
 # V. Veille standards
 
