@@ -376,7 +376,11 @@ Pointe vers une série ou une fonction sans présumer de son type concret.
 `seriesType` discrimine le type, `seriesId` porte son uuid.
 
 Domaine de référence de `seriesType` : `TimeSeries`, `TransformedTimeSeries`,
-`TransferFunction`, `ControlObservation`.
+`TransferFunction`. `ControlObservation` en a été retirée comme cible (ADR-061,
+appliqué par ADR-068) : on n'exporte ni ne regroupe un point de contrôle seul,
+on cite la série contrôlée et ses contrôles viennent avec. Elle reste en
+revanche **porteuse** du discriminant, puisqu'elle désigne la série qu'elle
+vérifie.
 
 Chaque table n'accepte qu'un sous-ensemble de ce domaine ; la liste exacte est
 portée par le champ `seriesType` de son tableau, seule source de vérité. Le
@@ -443,7 +447,7 @@ Ces tables encodent des relations many-to-many portées par l'entité
 | `transformationbatch_inputseries` | TransformationBatch ↔ TimeSeries ou TransformedTimeSeries (seriesType + seriesId, pattern TPC series) |
 | `specimen_parents`                | Specimen (enfant) ↔ Specimen (parents), filiation via PreparationBatch                                |
 | `transferfunctionset_function`    | TransferFunctionSet ↔ TransferFunction                                                                |
-| `dataset_resource`                | Dataset ↔ TimeSeries, TransformedTimeSeries, TransferFunction ou ControlObservation (TPC series)      |
+| `dataset_resource`                | Dataset ↔ TimeSeries, TransformedTimeSeries ou TransferFunction (TPC series)                          |
 
 TransferFunctionParameter et TransferFunctionPoint ne sont pas dans cette table car ce sont des relations 1..* directes (FK sur la table fille), non des jointures many-to-many.
 
@@ -518,7 +522,7 @@ directement sur eux. L'index qui existait ici avait divergé des tableaux sur
 trois entités (constat C8) ; le remplacer par un contrôle vaut mieux que le
 corriger.
 
-**Exemptions**, trois familles, dont aucune ligne n'est référencée par une autre
+**Exemptions**, deux familles, dont aucune ligne n'est référencée par une autre
 relation.
 
 - Les **tables d'affectation** : `KeywordAssignment`, `KeywordRequirement`.
@@ -530,11 +534,13 @@ relation.
   `ValidatedObservation`, `AnalysisObservation`, `Transformation`,
   `TransferFunctionPoint`, `TransferFunctionParameter`, `CalibrationParameter`.
   Corriger une valeur est un acte sur la donnée, pas le retrait d'un objet.
-- `ControlObservation`, pour une raison qui lui est propre : c'est un constat
-  scientifique figé une fois enregistré, au même titre qu'une ligne
-  `Observation`. Rien ne la rend jamais obsolète au sens où une station ou un jeu
-  de barème peuvent l'être. M10 reste ouvert sur la conséquence : une ligne
-  saisie par erreur n'a aujourd'hui aucune sortie.
+`ControlObservation` a quitté cette liste en septembre 2026 (M10, ADR-068). Elle
+y figurait rangée avec les tables de valeurs, "constat scientifique figé au même
+titre qu'une ligne `Observation`", ce qui était la bonne observation dans la
+mauvaise famille : elle est la seule table de valeurs **classifiable**, donc
+référencée par `KeywordAssignment` pour son `controlType`, donc protégée par
+`prevent_physical_delete`. Ni suppression physique ni sortie logique : une ligne
+fautive y était immortelle. Elle porte désormais `archivedAt`.
 
 Cinq jointures ont quitté cette liste en septembre 2026, toutes pour la même
 raison : leur ligne affirme quelque chose sur le passé, et la supprimer
@@ -2423,12 +2429,16 @@ TimeSeries (controlObservations), TransformedTimeSeries (controlObservations)
 - controlType : independent measure, cross validation, reference gauge
 
 *Note* : 
+- **Pas de flux, et c'est voulu.** Son axe de regroupement est sa cible, pas sa méthode. La série contrôlée donne le *quoi* (`property`, `unit` : on ne compare que du comparable, c'est pourquoi cette table n'a ni l'une ni l'autre), et la ligne porte le *comment* (`procedureObservation`, `deployment`), qui varie délibérément d'un contrôle à l'autre. Un objet de regroupement intermédiaire n'aurait donc rien en propre à porter : le quoi appartient à la cible, le comment à l'acte. Voir ADR-068.
+- La série cible n'est pas son flux mais sa **cible** : même forme de lien qu'une ValidatedObservation vers sa TimeSeries, rôle sémantique différent. Un flux garantit la comparabilité de ses points entre eux ; des contrôles n'ont pas à être comparables entre eux, chacun se compare à la série vérifiée.
 - Se greffe directement sur une TimeSeries ou TransformedTimeSeries sans Datastream dédié.
 - Le capteur et la procédure diffèrent intentionnellement de ceux de la série parente : c'est une mesure indépendante pour vérifier la cohérence (ex : jaugeage de vérification sur une série de débit calculé, mesure avec un capteur étalonné de référence, comparaison avec une station voisine).
 - seriesType + seriesId : pattern TPC - TimeSeries ou TransformedTimeSeries. C'est le lien obligatoire et porteur de sens.
 - deployment : optionnel, pointe vers le Deployment du capteur de contrôle (systemType=Sensor). Rattache la mesure à son instrument, exactement comme Datastream. La chaîne se lit ControlObservation -> Deployment -> Sensor pour l'instrument et -> Station/Site pour l'ancrage : le Deployment porte à la fois le Sensor et le lieu. Si l'utilisateur ne renseigne pas l'instrument, le rattachement à la série (seriesType/seriesId) suffit.
 - qualityFlag : optionnel. Qualifie la fiabilité de la mesure de contrôle elle-même (un jaugeage de vérification peut être douteux), avec le même vocabulaire que ValidatedObservation. Laissé vide si non évalué.
 - Pas de colonne id : clé primaire composite (seriesId, phenomenonTimeStart).
+- Classifiable (`KeywordAssignment`, pour `controlType`) mais **pas citable individuellement** : retirée du domaine `seriesType` comme cible, donc absente de `bundle_series` et `dataset_resource`. On exporte la série contrôlée, ses contrôles viennent avec (ADR-061, ADR-068).
+- `archivedAt` est réservé aux lignes qui n'auraient pas dû être saisies : mauvaise série, mauvais horodatage, mesure qui n'a pas eu lieu. Une mesure de contrôle réellement effectuée n'est jamais archivée, même mauvaise : c'est le rôle de `qualityFlag` (M10).
   Deux méthodes de contrôle indépendantes au même instant sur la même série ne
   se produisent pas en pratique hors chimie. Ligne de valeur jamais citée
   individuellement (voir Pattern TPC resource), aucun UUID aléatoire à indexer
@@ -2449,6 +2459,7 @@ TimeSeries (controlObservations), TransformedTimeSeries (controlObservations)
 | `procedureObservation` | 1 →Proc     | Protocole de mesure appliqué                   | → Procedure (type=observation)            |
 | `specimen`             | 0..1 →Spec  | Prélèvement terrain associé                    | → Specimen                                |
 | `featureOfInterest`    | 0..1 →FOI   | Entité réelle observée                         | → FeatureOfInterest                       |
+| `archivedAt`           | 0..1        | Horodatage d'archivage logique                 | null \| "2024-01-01T00:00:00Z"            |
 
 ---
 
@@ -3388,12 +3399,12 @@ KeywordAssignment
 *Note* : Extensible sans migration : ajouter un type = ajouter une valeur à l'enum seriesType.
        Intégrité garantie par trigger BEFORE INSERT/UPDATE (pattern TPC agent).
 
-| Champ        | Cardinalité | Définition                     | Valeurs possibles                                                                    |
-|--------------|-------------|--------------------------------|--------------------------------------------------------------------------------------|
-| `bundleId`   | 1 →Bun      | Bundle parent                  | → Bundle                                                                             |
-| `seriesType` | 1           | Type de la série ou fonction   | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
-| `seriesId`   | 1           | UUID de la série ou fonction   | uuid                                                                                 |
-| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                                       |
+| Champ        | Cardinalité | Définition                     | Valeurs possibles                                             |
+|--------------|-------------|--------------------------------|---------------------------------------------------------------|
+| `bundleId`   | 1 →Bun      | Bundle parent                  | → Bundle                                                      |
+| `seriesType` | 1           | Type de la série ou fonction   | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` |
+| `seriesId`   | 1           | UUID de la série ou fonction   | uuid                                                          |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                |
 
 ---
 
@@ -3444,12 +3455,12 @@ dataset_resource (les ressources BDOH incluses dans l'export)
 - Relie un Dataset aux ressources BDOH effectivement exportées (pattern TPC series).
 - Pas de bornes temporelles par ressource : la fenêtre est globale au Dataset. Un panier sur des périodes hétérogènes se fait en plusieurs exports (plusieurs Dataset, plusieurs DOI).
 
-| Champ        | Cardinalité | Définition                     | Valeurs possibles                                                                    |
-|--------------|-------------|--------------------------------|--------------------------------------------------------------------------------------|
-| `dataset`    | 1 →Dat      | Dataset parent                 | → Dataset                                                                            |
-| `seriesType` | 1           | Type de la ressource exportée  | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` \| `ControlObservation` |
-| `seriesId`   | 1           | UUID de la ressource           | uuid                                                                                 |
-| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                                       |
+| Champ        | Cardinalité | Définition                     | Valeurs possibles                                             |
+|--------------|-------------|--------------------------------|---------------------------------------------------------------|
+| `dataset`    | 1 →Dat      | Dataset parent                 | → Dataset                                                     |
+| `seriesType` | 1           | Type de la ressource exportée  | `TimeSeries` \| `TransformedTimeSeries` \| `TransferFunction` |
+| `seriesId`   | 1           | UUID de la ressource           | uuid                                                          |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique | null \| "2024-01-01T00:00:00Z"                                |
 
 ---
 

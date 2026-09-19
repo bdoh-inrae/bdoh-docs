@@ -39,7 +39,7 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 | Fichier                               | Possède, en propre                                                                                         |
 |---------------------------------------|------------------------------------------------------------------------------------------------------------|
 | `modele/modele_donnees.md`            | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
-| `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-067, alternatives écartées                                                 |
+| `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-068, alternatives écartées                                                 |
 | `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
 | `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
 | `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |

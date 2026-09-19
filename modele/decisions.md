@@ -1516,6 +1516,72 @@ porter les deux colonnes.
 
 ---
 
+## ADR-068. ControlObservation : groupée par sa cible, pas par un flux
+
+**Décision** : `ControlObservation` reste une ligne de valeur sans objet de
+regroupement propre, et gagne `archivedAt`. Elle sort des cibles citables du
+pattern TPC series (`bundle_series`, `dataset_resource`), conformément à
+ADR-061, et reste classifiable par `KeywordAssignment` pour son `controlType`.
+
+**La raison, qui manquait au modèle.** Toutes les autres observations ont un
+objet de regroupement : `Observation` a son `Datastream`, `ValidatedObservation`
+et `AnalysisObservation` leur `TimeSeries`, `Transformation` sa
+`TransformedTimeSeries`. `ControlObservation` n'en a pas, et cette asymétrie
+passait pour un oubli. C'en est l'inverse : son axe de regroupement est **sa
+cible, pas sa méthode**.
+
+| L'information                                               | D'où elle vient                                                                      |
+|-------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| ce qui est mesuré (`property`, `unit`)                      | de la série contrôlée : on ne compare que du comparable, d'où l'absence de ces deux colonnes sur la table |
+| comment c'est mesuré (`procedureObservation`, `deployment`) | de la ligne : c'est ce qui varie délibérément d'un contrôle à l'autre                |
+
+Un objet intermédiaire n'aurait donc rien en propre à porter : le *quoi*
+appartient à la cible, le *comment* à l'acte. Et la fonction d'un flux,
+garantir la comparabilité de ses points entre eux, n'a ici aucun consommateur :
+une sonde étalonnée en mars et une comparaison avec la station amont en juin ne
+se comparent pas l'une à l'autre, chacune se compare à la série vérifiée. Le
+lien vers la `TimeSeries` a donc la même forme que celui d'une
+`ValidatedObservation` mais un autre rôle sémantique : cible, pas flux.
+
+**Alternatives écartées, examinées en séance :**
+
+- *Créer une entité `ControlSeries`* (flux de contrôle défini par série cible,
+  procédure, instrument et type). Elle supprimerait le besoin d'`archivedAt`,
+  puisque les points cesseraient d'être référencés : c'est le vrai arbitrage.
+  Écartée parce qu'elle échange une colonne nullable contre une entité qui
+  porterait elle-même `archivedAt`, plus un `code`, un scope d'unicité, un
+  ancrage, une place dans les domaines TPC et des endpoints. Sur un contrôle
+  ad hoc, elle produirait trois flux pour trois points. Elle ne gagne que sur le
+  protocole récurrent à méthode stable, cas à repeser si les observatoires
+  pratiquent surtout celui-là.
+- *Fondre le flux de contrôle dans `TimeSeries`* (une série de contrôle est une
+  `TimeSeries` avec un `acquisitionType` de plus, ses points deviennent des
+  `ValidatedObservation`). Écartée : une `TimeSeries` est un contrat analytique
+  qui fixe une procédure pour tous ses points, alors que l'hétérogénéité des
+  contrôles est voulue. Il faudrait soit casser le contrat, soit créer une série
+  par couple (procédure, instrument), parfois une par point.
+- *Passer `controlType` en colonne* pour que plus rien ne référence la table.
+  Écartée par la grille d'ADR-058, qu'elle échoue sur les trois critères : aucun
+  code ne branche sur la valeur, l'ensemble n'est pas fermé, ajouter un type est
+  un acte de curation. C'est un Keyword.
+
+**Ce que `archivedAt` veut dire ici** : réservé aux lignes qui n'auraient pas dû
+être saisies (mauvaise série, mauvais horodatage, mesure qui n'a pas eu lieu).
+Une mesure de contrôle réellement effectuée n'est jamais archivée, même quand
+elle est mauvaise : c'est le rôle de `qualityFlag` plus `qualityComment`. Les
+deux axes d'ADR-066, appliqués à un constat scientifique.
+
+**Applique ADR-061 à moitié, et dit pourquoi.** ADR-061 retirait
+`ControlObservation` des cibles citables "resource et series". Le modèle ne
+l'avait appliqué que sur `Identifier`. Le volet *series* est appliqué ici. Le
+volet *resource* ne l'est pas : "cible du TPC resource" et "citable dans un
+export" ne sont pas la même chose, et `controlType` a besoin du quadriptyque
+Keyword. Amende donc ADR-061 sur ce point.
+
+**Solde M10.**
+
+---
+
 ---
 
 ## Décisions remplacées

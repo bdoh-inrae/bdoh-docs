@@ -106,7 +106,7 @@ passe complète).
 | V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
 | V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
 | T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Sept constats de l'audit de juillet, pas encore instruits                 | -        | -      |
+| audit | Six constats de l'audit de juillet, pas encore instruits                  | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -853,19 +853,6 @@ si l'optionnalité couvre un vrai cas (import legacy dont l'auteur est
 inconnu ?), l'écrire ; sinon harmoniser sur obligatoire. Constat de
 cohérence, pas de structure.
 
-## M10. `ControlObservation` : ni corrigeable ni supprimable
-
-`ControlObservation` est exemptée de tout mécanisme de suppression logique
-(constat scientifique figé) mais elle est cible du pattern TPC resource
-(KeywordAssignment) et du TPC series (bundle_series, dataset_resource), donc
-protégée par `prevent_physical_delete`. Une ligne saisie par erreur (doublon,
-mauvaise série) est immortelle. Le `qualityFlag=bad` qualifie une mesure de
-contrôle douteuse, pas une erreur de saisie. Piste : soit assumer et écrire
-que l'erreur de saisie se corrige par `qualityFlag=bad` + `qualityComment`
-(en acceptant la confusion des deux sens), soit lui donner un `status`
-minimal (active, retracted) qui préserve l'esprit "constat figé" tout en
-permettant la rétractation, geste connu de l'édition scientifique.
-
 ## M13. Acyclicité et ancrage racine : invariants manquants sur les récursifs
 
 Quatre FK auto-référentes n'ont aucune garde écrite contre les cycles :
@@ -1192,6 +1179,65 @@ libre) disparaît dans le même geste, double vérité avec la table.
 La frontière avec le compte applicatif est écrite dans l'ADR pour ne pas être
 rouverte : le modèle n'a aucune notion de compte, le profil Django porte un
 `person_id` vers BDOH, jamais l'inverse.
+
+
+## M10. `ControlObservation` : ni corrigeable ni supprimable (clos)
+
+`ControlObservation` est exemptée de tout mécanisme de suppression logique
+(constat scientifique figé) mais elle est cible du pattern TPC resource
+(KeywordAssignment) et du TPC series (bundle_series, dataset_resource), donc
+protégée par `prevent_physical_delete`. Une ligne saisie par erreur (doublon,
+mauvaise série) est immortelle. Le `qualityFlag=bad` qualifie une mesure de
+contrôle douteuse, pas une erreur de saisie. Piste : soit assumer et écrire
+que l'erreur de saisie se corrige par `qualityFlag=bad` + `qualityComment`
+(en acceptant la confusion des deux sens), soit lui donner un `status`
+minimal (active, retracted) qui préserve l'esprit "constat figé" tout en
+permettant la rétractation, geste connu de l'édition scientifique.
+
+**Résolution.** Résolu le 19 septembre 2026, ADR-068. Le constat tient, mais
+l'instruction a d'abord cherché la cause plutôt que le remède, sur une intuition
+de Louis : `ControlObservation` est la seule observation sans objet de
+regroupement, et c'est justement pour ça qu'elle a dû devenir citable elle-même,
+ce qui fabrique l'immortalité que M10 dénonce.
+
+**Trois structures ont été mises à l'épreuve.** Un objet `ControlSeries` (flux de
+contrôle) : il supprimerait le besoin d'`archivedAt`, mais échange une colonne
+nullable contre une entité qui porterait la même colonne plus dix autres choses,
+et produirait trois flux pour trois points sur un contrôle ad hoc. Fondre le flux
+de contrôle dans `TimeSeries` : écarté parce qu'une `TimeSeries` fixe une
+procédure pour tous ses points alors que l'hétérogénéité des contrôles est voulue.
+Passer `controlType` en colonne pour couper la chaîne de référencement : écarté
+par la grille d'ADR-058, qu'il échoue sur les trois critères.
+
+**Ce que l'examen a produit, et qui manquait plus que la colonne** : la raison
+écrite de l'asymétrie. Son axe de regroupement est sa cible, pas sa méthode. La
+série contrôlée donne le quoi (`property`, `unit`, absentes de la table pour
+cette raison), la ligne porte le comment (`procedureObservation`, `deployment`),
+qui varie exprès. Un objet intermédiaire n'aurait rien en propre à porter, et la
+fonction d'un flux, garantir la comparabilité des points entre eux, n'a ici aucun
+consommateur. Le lien vers la série a la même forme qu'un lien vers un flux mais
+un autre rôle : cible, pas flux.
+
+**Ce qui est écrit** : `archivedAt` sur `ControlObservation`, réservé aux lignes
+qui n'auraient pas dû être saisies (une mesure réellement effectuée mais mauvaise
+reste qualifiée par `qualityFlag`, jamais archivée). Retrait des cibles citables
+du TPC series, donc de `bundle_series` et `dataset_resource` et du domaine de
+référence : on exporte la série, ses contrôles viennent avec. Maintien dans
+`KeywordAssignment`, sans quoi `controlType` n'a plus de maison.
+
+**Divergence réglée au passage.** ADR-061 avait déjà décidé ce retrait des cibles
+citables ; le modèle ne l'avait appliqué que sur `Identifier` et le contredisait
+dans quatre domaines. Le volet *series* est appliqué ici, le volet *resource* est
+amendé avec sa raison : être cible du TPC resource et être citable dans un export
+ne sont pas la même chose.
+
+**Correction au texte du constat**, signalée et non corrigée en silence : le
+"doublon" qu'il donne en exemple est impossible, la clé primaire composite
+(`seriesId`, `phenomenonTimeStart`) l'interdit. Les vrais cas sont la mauvaise
+série, le mauvais horodatage, ou une mesure qui n'a pas eu lieu.
+
+Dernière exemption contestée du modèle. Il n'en reste que deux familles, et
+aucune n'est discutée.
 
 
 ## M1. Valeurs censurées (<LOD, <LOQ) hors de la couche capteur (clos)
@@ -1960,21 +2006,22 @@ entrée DataCite et en devient le propriétaire unique.
 
 # Journal
 
-| Date       | Événement                                                                                                      |
-|------------|----------------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                                 |
-| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                    |
-| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24         |
-| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                    |
-| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14             |
-| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage        |
-| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points             |
-| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15                 |
-| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py`    |
-| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait         |
-| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7        |
-| 2026-09-18 | S7 ouverte : la liste des tables fermées par `validTo` d'ADR-066 est probablement trop restrictive             |
-| 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5 |
-| 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée     |
-| 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                 |
-| 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste          |
+| Date       | Événement                                                                                                          |
+|------------|--------------------------------------------------------------------------------------------------------------------|
+| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                                     |
+| 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                        |
+| 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24             |
+| 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                        |
+| 2026-09-18 | Passe 1 du plan de dépilage : C13, C14 et les notes `M4` et `V1`/`V2` soldées, C17 reclassé en D14                 |
+| 2026-09-18 | C17 change de lettre : index dérivé d'une source de vérité, donc divergence documentaire, pas arbitrage            |
+| 2026-09-18 | D13 ouverte, trouvée en instruisant C14 : deux listes de jointures qui divergent sur quatre points                 |
+| 2026-09-18 | ADR-066 : état métier et cycle de vie séparés en deux axes, S6 soldé et avec lui C8, C9 et C15                     |
+| 2026-09-18 | L'index des tables par mécanisme de suppression supprimé, remplacé par le contrôle 6 de `verifie_modele.py`        |
+| 2026-09-18 | C7 soldé : `Person.orcid` supprimée, l'ORCID passe par `Identifier`. Aucun ADR neuf, la règle existait             |
+| 2026-09-18 | La règle "aucun identifiant externe en colonne" sort de l'amendement d'ADR-052 et devient le contrôle 7            |
+| 2026-09-18 | S7 ouverte : la liste des tables fermées par `validTo` d'ADR-066 est probablement trop restrictive                 |
+| 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5     |
+| 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée         |
+| 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                     |
+| 2026-09-19 | M14 soldée et élargie : cinq jointures sur sept quittent les exemptions, le critère remplace la liste              |
+| 2026-09-19 | M10 soldée par ADR-068 : `ControlObservation` est groupée par sa cible, pas par un flux. Trois structures écartées |
