@@ -4,8 +4,8 @@ Le cas courant : on continue à dépiler les points ouverts. `CLAUDE.md` est
 chargé automatiquement en début de session, il porte la carte, les invariants et
 l'ordre de lecture ; ce prompt ne les répète pas.
 
-Pour une reprise après une longue absence, ou pour remettre le modèle à plat,
-c'est `demarrage.md` qu'il faut, et c'est une session à soi seule.
+Pour un regard neuf sur l'ensemble plutôt que sur un point, c'est `audit.md`,
+et c'est une session à soi seule.
 
 ---
 

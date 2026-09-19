@@ -53,7 +53,7 @@ conserve : ce qui ne servira plus, gardé parce que ça a coûté du temps.
 | `dev/notes.md`                               | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                     |
 | `modele/annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                   |
 | `dev/plans/`                                 | les **plans d'action** d'un point ouvert trop lourd pour une session. `en_cours/` et `termines/` côte à côte ; un plan terminé ne part jamais aux archives |
-| `methode/prompts/`                           | les **prompts d'ouverture et de clôture** : `reprise.md` (le cas courant), `demarrage.md` (après une absence), `cloture.md` |
+| `methode/prompts/`                           | les **prompts de session** : `reprise.md` (dépiler, le cas courant), `audit.md` (regard neuf sur l'ensemble), `cloture.md` |
 | `outils/`                                    | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                        |
 | `archives/`                                  | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                  |
 
@@ -65,14 +65,26 @@ ouvert (T4 dans `dev/points_ouverts.md`).
 
 ## Par où commencer
 
-1. `methode/SOUL.md`, la posture. Le plus important pour bien démarrer.
+Une session traite **un point**, pas le modèle entier. Lire dans cet ordre, et
+seulement ce dont le point a besoin :
+
+1. `methode/SOUL.md`, la posture. Court, et le plus important pour bien démarrer.
 2. Ce fichier, pour la carte et les invariants.
-3. `modele/modele_donnees.md` en entier avant de modifier quoi que ce soit.
-4. `modele/decisions.md`, pour comprendre pourquoi avant de rouvrir.
-5. `dev/points_ouverts.md`, pour savoir ce qui reste ouvert.
-6. `modele/sources.md`, pour les standards. Vérifier leur état en ligne plutôt
-   que de le supposer : ils évoluent, les connaissances d'entraînement
-   vieillissent.
+3. `dev/points_ouverts.md`, son tableau de *Triage* : c'est lui qui dit quoi
+   prendre, donc quoi lire ensuite.
+4. Dans `modele/modele_donnees.md`, les **sections transversales** (Cardinalités,
+   code, Scopes d'unicité, Conventions de nommage, Patterns transversaux,
+   Suppression logique, enum contre Keyword), puis les **entités que le point
+   touche**. Le fichier fait 3500 lignes ; les trois vérificateurs rattrapent ce
+   qu'une lecture partielle laisserait passer.
+5. `modele/decisions.md`, les ADR que le point cite, pour comprendre pourquoi
+   avant de rouvrir. Et `dev/points_fermes.md` si la question a l'air déjà vue.
+6. `modele/sources.md` quand un standard est en jeu, et vérifier son état en
+   ligne plutôt que de le supposer : ils évoluent, les connaissances
+   d'entraînement vieillissent.
+
+Pour un regard d'ensemble, et là le modèle se lit en entier :
+`methode/prompts/audit.md`.
 
 Pour traiter un point de `dev/points_ouverts.md`, suivre le protocole en quatre
 temps de `methode/methode.md`, section *Comment on instruit un point* : le
