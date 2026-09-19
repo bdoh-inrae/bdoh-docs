@@ -15,7 +15,7 @@ eux-mêmes.
 |----------------------------|---------------------------------------------------------|
 | `modele/modele_donnees.md` | la structure : entités, colonnes, patterns, conventions |
 | `modele/decisions.md`      | le pourquoi : ADR-001 à ADR-065, alternatives écartées  |
-| `modele/chantier.md`       | tout ce qui reste ouvert, à trancher ou à corriger      |
+| `dev/points_ouverts.md`    | tout ce qui reste ouvert, à trancher ou à corriger      |
 | `modele/sources.md`        | les standards externes et leur état daté                |
 | `archives/plans/`          | les plans de travail, datés de leur ouverture           |
 | `archives/`                | les états anciens conservés sciemment                   |

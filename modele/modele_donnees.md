@@ -336,7 +336,7 @@ Correction d'erreur : si une ancre a été mal fixée, sa correction est un acte
 explicite de gestionnaire, jamais un effet de bord silencieux (elle change
 l'identité géographique d'une chronique). La correction doit être propagée à
 tous les objets figés en aval. C'est un invariant applicatif (voir S3 dans
-`chantier.md`), pas une mécanique de synchronisation permanente : en
+`dev/points_ouverts.md`), pas une mécanique de synchronisation permanente : en
 régime normal, rien ne bouge, donc rien n'est à propager.
 
 Export STA, résolution du Thing : `anchorType` donne directement l'entité à
@@ -423,7 +423,7 @@ table parente : chacune porte ses propres métadonnées, alignées SensorML, SMS
 PIDINST, et le discriminant seul les réunit au point d'usage. C'est la
 déclinaison la plus proche du motif d'origine du pattern, une somme de types
 concrets simulée dans un modèle qui ne connaît que le produit (voir
-`annexes/tpc_philosophie_synthese.md`).
+`modele/annexes/tpc_philosophie_synthese.md`).
 
 | Table        | Ce qu'elle relie                         | Cibles autorisées            |
 |--------------|------------------------------------------|------------------------------|
@@ -450,7 +450,7 @@ sache toujours où et quand il a été produit sans remontée de chaîne.
 Conséquence à instruire, pas encore tranchée : un export CS API devra
 reconstituer le lien direct flux vers System en résolvant le `Deployment`, et le
 choix de rendre le déploiement obligatoire n'a jamais fait l'objet d'une décision
-écrite. Voir C19 dans `chantier.md`.
+écrite. Voir C19 dans `dev/points_ouverts.md`.
 
 ## Tables de jointure explicites
 
@@ -716,7 +716,7 @@ Affiliation (organization), Responsibility (Organization), Organization (parent)
   stockée nulle part : elle se dérive du nom ou de l'acronyme, de la remontée des
   `parent`, du `city` et du `country`, au moment de l'export.
 - FK auto-référente : l'absence de cycle est un invariant applicatif, voir M13
-  dans `modele/chantier.md`.
+  dans `dev/points_ouverts.md`.
 
 
 | Champ        | Cardinalité | Définition                                  | Valeurs possibles                                      |
@@ -765,7 +765,7 @@ aucune
   est vraie, mais elle vit sur le compte applicatif, pas sur la métadonnée.
 - Deux gestes distincts, à ne pas confondre : `validTo` ferme l'affiliation (la
   personne est partie), `archivedAt` retire la ligne (saisie fautive). Voir
-  ADR-066, et S7 dans `modele/chantier.md` qui rouvre le cas général.
+  ADR-066, et S7 dans `dev/points_ouverts.md` qui rouvre le cas général.
 - Aucun lien avec le compte utilisateur applicatif : la flèche part de
   l'application vers le modèle, jamais l'inverse (ADR-067).
 

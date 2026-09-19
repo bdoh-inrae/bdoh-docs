@@ -10,7 +10,7 @@ tenue : la ponctuation et la théorie des types n'ont rien à faire dans le mêm
 fichier.
 
 Il ne dit pas non plus quoi écrire (`modele/modele_donnees.md`), ni pourquoi
-(`modele/decisions.md`), ni ce qui reste à faire (`modele/chantier.md`).
+(`modele/decisions.md`), ni ce qui reste à faire (`dev/points_ouverts.md`).
 
 
 ## La méthode ne se commente pas
@@ -37,7 +37,7 @@ la passe change globalement. Et prouver, avant d'écrire, que le contenu des
 cellules est inchangé.
 
 La déclinaison concrète de cette règle pour l'instruction d'un constat, en
-quatre temps, est dans `modele/chantier.md`, section *Comment on instruit un
+quatre temps, est dans `dev/points_ouverts.md`, section *Comment on instruit un
 constat*. C'est là qu'elle vit, parce que c'est ce fichier qui porte les
 constats.
 
@@ -57,7 +57,7 @@ entre deux commits.
 ## Le fil de travail
 
 Il n'y a pas de fichier de plan. La liste de ce qui reste ouvert vit dans
-`modele/chantier.md` et elle suffit : elle dit ce qu'il y a à faire, et un
+`dev/points_ouverts.md` et elle suffit : elle dit ce qu'il y a à faire, et un
 constat traité en sort. C'est le seul état à tenir.
 
 On prend les constats un par un. L'ordre est libre tant qu'aucune dépendance
@@ -138,7 +138,7 @@ possibles sont nombreuses, elle déborde : c'est normal et attendu.
 
 L'ancienne rédaction de cette règle se contredisait (elle demandait à la fois de
 padder jusqu'à la ligne la plus large et de tolérer qu'une ligne dépasse, ce qui
-est impossible en même temps). C'était D11 dans `modele/chantier.md`.
+est impossible en même temps). C'était D11 dans `dev/points_ouverts.md`.
 
 
 ## Ponctuation
@@ -170,7 +170,7 @@ t = t.replace(ancre, ancre + bloc)     # réinsérer
 ```
 
 Cette règle vient d'un incident daté du 14 août 2026 : un script de réécriture a
-tronqué `modele/chantier.md` de 628 lignes, exactement de cette façon, et la
+tronqué `dev/points_ouverts.md` de 628 lignes, exactement de cette façon, et la
 troncature a été commitée sans être vue.
 
 
@@ -193,7 +193,7 @@ voulue (un fichier fusionné dans un autre, une archive versée) sera signalée
 comme le reste. Son rôle est de forcer un regard, pas de bloquer.
 
 Et lire `git diff --numstat` avant de committer prend trois secondes. Sur
-l'incident du 14 août, il affichait `98  686  modele/chantier.md`, ce qui se
+l'incident du 14 août, il affichait `98  686  dev/points_ouverts.md`, ce qui se
 voit immédiatement.
 
 
@@ -217,7 +217,7 @@ jamais codés en dur dans l'outil : le modèle reste la seule source de vérité
 
 ## Toute modification du modèle cite ce qui l'autorise
 
-Un ADR, un constat de `modele/chantier.md`, ou une demande explicite. Si rien ne
+Un ADR, un constat de `dev/points_ouverts.md`, ou une demande explicite. Si rien ne
 l'autorise, c'est qu'il faut d'abord ouvrir une décision. Une correction qui
 n'est rattachable à rien est soit une divergence non identifiée (elle mérite un
 `D`), soit un changement de fond déguisé.

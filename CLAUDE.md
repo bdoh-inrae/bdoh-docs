@@ -36,24 +36,24 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 
 ## Qui possède quoi
 
-| Fichier                               | Possède, en propre                                                                                         |
-|---------------------------------------|------------------------------------------------------------------------------------------------------------|
-| `modele/modele_donnees.md`            | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
-| `modele/decisions.md`                 | le **pourquoi** : ADR-001 à ADR-068, alternatives écartées                                                 |
-| `modele/chantier.md`                  | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
-| `modele/sources.md`                   | les **standards externes**, leur état daté, la table source vers entités                                   |
-| `methode/SOUL.md`                     | la **posture** : neuf réflexes de travail                                                                  |
-| `methode/methode.md`                  | la **méthode de travail** : fil de travail et commits, formalisme, tableaux, ponctuation, contrôles        |
-| `methode/notes.md`                    | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                            |
-| `annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                          |
-| `archives/plans/`                     | les **plans de travail** clos, datés de leur ouverture. Le fil courant est la file de `modele/chantier.md`, pas un fichier de plan |
-| `outils/`                             | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                               |
-| `archives/`                           | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                         |
+| Fichier                                      | Possède, en propre                                                                                  |
+|----------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| `modele/modele_donnees.md`                   | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
+| `modele/decisions.md`                        | le **pourquoi** : ADR-001 à ADR-068, alternatives écartées                                          |
+| `dev/points_ouverts.md`                      | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
+| `modele/sources.md`                          | les **standards externes**, leur état daté, la table source vers entités                            |
+| `methode/SOUL.md`                            | la **posture** : neuf réflexes de travail                                                           |
+| `methode/methode.md`                         | la **méthode de travail** : fil de travail et commits, formalisme, tableaux, ponctuation, contrôles |
+| `dev/notes.md`                               | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                     |
+| `modele/annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                   |
+| `archives/plans/`                            | les **plans de travail** clos, datés de leur ouverture. Le fil courant est la file de `dev/points_ouverts.md`, pas un fichier de plan |
+| `outils/`                                    | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                        |
+| `archives/`                                  | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                  |
 
 `modele/modele_donnees.md` est la source de vérité de la base ; l'API s'en
 déduit. Les relations inverses absentes des tableaux y réapparaissent comme
 endpoints de navigation (ADR-028), et leur formalisation propre est un chantier
-ouvert (T4 dans `modele/chantier.md`).
+ouvert (T4 dans `dev/points_ouverts.md`).
 
 
 ## Par où commencer
@@ -62,12 +62,12 @@ ouvert (T4 dans `modele/chantier.md`).
 2. Ce fichier, pour la carte et les invariants.
 3. `modele/modele_donnees.md` en entier avant de modifier quoi que ce soit.
 4. `modele/decisions.md`, pour comprendre pourquoi avant de rouvrir.
-5. `modele/chantier.md`, pour savoir ce qui reste ouvert.
+5. `dev/points_ouverts.md`, pour savoir ce qui reste ouvert.
 6. `modele/sources.md`, pour les standards. Vérifier leur état en ligne plutôt
    que de le supposer : ils évoluent, les connaissances d'entraînement
    vieillissent.
 
-Pour traiter un constat de `modele/chantier.md`, suivre le protocole en quatre
+Pour traiter un constat de `dev/points_ouverts.md`, suivre le protocole en quatre
 temps de sa section *Comment on instruit un constat* : le constat, ce que dit le
 modèle aujourd'hui, ce que j'en pense, ce que ça changerait. Rien n'est écrit
 dans le modèle avant que Louis ait tranché.

@@ -1750,7 +1750,7 @@ Aucun tableau n'a un nombre de cellules incohérent, ce qui est une bonne
 nouvelle : le contenu est structurellement sain, seul le rendu ne l'est pas.
 
 **Résolution.** Passe faite le 14 août 2026 sur les huit fichiers vivants (`CLAUDE.md`,
-`README.md`, le plan de travail, `modele/`, `methode/`, `annexes/`) : 90 tableaux, tous
+`README.md`, le plan de travail, `modele/`, `methode/`, `modele/annexes/`) : 90 tableaux, tous
 conformes. La politique retenue est celle décrite dans `outils/mdtable.py` :
 grille à 150 caractères (largeur utile de l'éditeur), colonne la plus large
 rabotée si le tableau dépasse, cellules trop longues débordant ligne par ligne.
@@ -1774,17 +1774,17 @@ par ligne), pas un problème de format.
 
 La règle est de n'utiliser ni cadratin (—) ni demi-cadratin (–), et de
 reformuler. Elle est respectée dans les trois gros fichiers de fond
-(`modele/modele_donnees.md`, `chantier.md`, `sources.md`, zéro occurrence).
+(`modele/modele_donnees.md`, `dev/points_ouverts.md`, `sources.md`, zéro occurrence).
 Ailleurs :
 
-| Fichier                        | Cadratin | Demi-cadratin | ` -- ` |
-|--------------------------------|----------|---------------|--------|
-| `modele/decisions.md`          | 0        | 0             | 90     |
-| `archives/integrity_checks.md` | 0        | 0             | 19     |
-| `annexes/tpc_philosophie.md`   | 14       | 0             | 5      |
-| `CLAUDE.md`                    | 1        | 1             | 0      |
-| `docs/` (11 fichiers)          | 59       | 0             | 0      |
-| `README.md`                    | 2        | 0             | 0      |
+| Fichier                             | Cadratin | Demi-cadratin | ` -- ` |
+|-------------------------------------|----------|---------------|--------|
+| `modele/decisions.md`               | 0        | 0             | 90     |
+| `archives/integrity_checks.md`      | 0        | 0             | 19     |
+| `modele/annexes/tpc_philosophie.md` | 14       | 0             | 5      |
+| `CLAUDE.md`                         | 1        | 1             | 0      |
+| `docs/` (11 fichiers)               | 59       | 0             | 0      |
+| `README.md`                         | 2        | 0             | 0      |
 
 `modele/decisions.md` a substitué ` -- ` au cadratin plutôt que de reformuler :
 c'est une troisième convention, non écrite, qui produit un rendu HTML différent
@@ -1794,7 +1794,7 @@ selon le moteur Markdown. `CLAUDE.md` enfreint la règle qu'il énonce.
 58 titres d'ADR sont passés au point (`## ADR-001. Titre`, aligné sur le style
 des identifiants de ce fichier), 9 items de liste au deux-points, et les 23
 occurrences en prose ont été reformulées une par une plutôt que substituées.
-`annexes/tpc_philosophie.md` : ses 14 titres passent du cadratin au deux-points.
+`modele/annexes/tpc_philosophie.md` : ses 14 titres passent du cadratin au deux-points.
 Les ` -- ` restants dans cette annexe sont des commentaires SQL dans des blocs
 de code, ils restent.
 
@@ -1845,7 +1845,7 @@ Il est pourtant listé comme invariant dans `CLAUDE.md` ("un seul pattern TPC,
 cinq déclinaisons"), gravé par ADR-062, et utilisé dans la table `Deployment`.
 Le lecteur qui découvre le modèle par la section des patterns ne le voit pas.
 
-`methode/notes.md` porte déjà ce constat ("reprendre l'entete pattern transversaux manque
+`dev/notes.md` porte déjà ce constat ("reprendre l'entete pattern transversaux manque
 system").
 
 **Résolution.** Résolu le 14 août 2026. La section *Pattern TPC system* est écrite, avec son
@@ -2121,11 +2121,11 @@ publie des décompositions I-ADOPT de ses termes P01.
 L'enjeu n'est pas d'adopter le framework : c'est de vérifier si la décomposition
 BDOH s'y projette proprement, ce qui est un bon test de robustesse du découpage
 actuel, et de savoir si l'écart est délibéré. Le sujet touche aussi M2 de
-`chantier.md` (aggregationStatistic mélangeant cadence et statistique),
+`dev/points_ouverts.md` (aggregationStatistic mélangeant cadence et statistique),
 clos, dont I-ADOPT donne une lecture indépendante avec son StatisticalModifier.
 
 **Action** : ajouter l'entrée dans `sources.md` avec son état daté, puis ouvrir
-un point dans `chantier.md` si la projection révèle un écart de fond. Ne
+un point dans `dev/points_ouverts.md` si la projection révèle un écart de fond. Ne
 rien changer au modèle avant cette instruction.
 
 **Résolution.** Résolu le 14 août 2026 pour ce que ce constat demandait : `modele/sources.md`
@@ -2150,7 +2150,7 @@ entrée DataCite et en devient le propriétaire unique.
 
 | Date       | Événement                                                                                                          |
 |------------|--------------------------------------------------------------------------------------------------------------------|
-| 2026-08-14 | Unification de `chantier.md` et de l'ancien `chantier.md` en un fichier unique                                     |
+| 2026-08-14 | Unification des deux fichiers de points ouverts en un seul (alors chantier.md et points_ouverts.md)                |
 | 2026-08-14 | Renumérotation : les `CH-*` deviennent `D*`, `V*` et `T*` selon leur nature                                        |
 | 2026-08-14 | Clos par la remise en ordre de l'espace de travail : anciens CH-02, CH-03, CH-04, CH-14, CH-20 à CH-24             |
 | 2026-08-14 | D10 : la section C3 en double est résolue, la version ouverte était superseded par la close                        |

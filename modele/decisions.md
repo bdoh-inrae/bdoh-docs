@@ -76,7 +76,7 @@ Une même station peut avoir plusieurs FOI (ADR-038).
 garantie par trigger BEFORE INSERT/UPDATE, pas par FK native PostgreSQL, et par
 requête de vérification périodique (inventaire à consolider, S3).
 
-**Justification philosophique** : documentée dans `annexes/tpc_philosophie_synthese.md`.
+**Justification philosophique** : documentée dans `modele/annexes/tpc_philosophie_synthese.md`.
 TPC est choisi parce que les types cibles sont ontologiquement distincts et
 partagent seulement un role fonctionnel. La semantique voyage avec les donnees
 (discriminant lisible dans les exports CSV).
@@ -545,7 +545,7 @@ introduction, puis présente les quatre déclinaisons comme des variantes. Le
 mot « polymorphique » reste autorisé comme synonyme explicatif d'introduction,
 mais le pattern lui-même est nommé TPC partout.
 
-**Justification philosophique** : `annexes/tpc_philosophie_synthese.md` reste la
+**Justification philosophique** : `modele/annexes/tpc_philosophie_synthese.md` reste la
 référence sur le choix de TPC vs TPH/TPT. Cette unification n'est pas une
 nouvelle décision technique mais la mise en cohérence du vocabulaire.
 
@@ -910,7 +910,7 @@ périodique, pas par contrainte de base.
 
 **Alternative écartée** : une supertable `Resource(id, resourceType)`, minimale,
 sans `code` ni `statut` pour ne pas répéter l'erreur TPT signalée dans
-`annexes/tpc_philosophie_synthese.md` (parent qui redevient épais). Même réduite
+`modele/annexes/tpc_philosophie_synthese.md` (parent qui redevient épais). Même réduite
 à l'identité seule, elle a été écartée : le risque qu'elle couvre, un
 `resourceId` pointant vers une ligne qui n'existe plus, suppose qu'une ligne
 référencée soit supprimée physiquement. C'est déjà interdit par ADR-043 sur
@@ -924,7 +924,7 @@ partout) n'est pas un défaut de structure mais un défaut de complétude du
 modèle en cours de construction. Traité par audit des quatre grilles TPC
 (resource, anchor, agent, series), pas par une structure supplémentaire.
 
-**Portée** : referme S1 dans `chantier.md`. Ne rouvre pas ADR-047 ni
+**Portée** : referme S1 dans `dev/points_ouverts.md`. Ne rouvre pas ADR-047 ni
 ADR-004/ADR-040 (choix de TPC contre TPT/TPH pour agent, même raisonnement
 valable ici).
 
@@ -935,7 +935,7 @@ valable ici).
 Entrée unique de synthèse pour une passe d'audit des points ouverts. Chaque
 décision amende un ADR existant (indiqué) ou en est un complément. Le détail du
 raisonnement, des contradictions levées et des pistes écartées vit dans
-`chantier.md`, au point cité, qui reste la source du pourquoi. Les
+`dev/points_ouverts.md`, au point cité, qui reste la source du pourquoi. Les
 changements ci-dessous sont gravés dans le modèle.
 
 **Nommage et code** (amende ADR-027, ADR-009)
@@ -1080,7 +1080,7 @@ valeurs.
 **Portée** : remplace ADR-037 (fusion Sensor/Platform/Equipment dans System) et,
 par transitivité, la justification de fusion héritée d'ADR-029 et ADR-034. Ne
 rouvre pas la récursivité de Deployment (ADR-037 la conservait, elle est
-maintenue). Points restants dans `chantier.md` : articulation fine
+maintenue). Points restants dans `dev/points_ouverts.md` : articulation fine
 préparation/mesure au labo (branchement Actuator, filiation Specimen), sticky
 de la dérivation d'ancre, renommage éventuel de Machine.
 
@@ -1127,9 +1127,9 @@ que de laisser une ancre ambiguë à résoudre.
 jonction DS vers TS et aux entrées de TTS) et une procédure de correction
 d'erreur explicite qui propage la nouvelle ancre aux objets figés en aval. En
 régime normal rien ne bouge, donc rien n'est à propager : ce n'est pas une
-synchronisation permanente. Détail dans S3 de `chantier.md`.
+synchronisation permanente. Détail dans S3 de `dev/points_ouverts.md`.
 
-**Portée** : consolide et ferme S2.A et S2.C de `chantier.md`. Prolonge la
+**Portée** : consolide et ferme S2.A et S2.C de `dev/points_ouverts.md`. Prolonge la
 dérivation d'ancre du Datastream (déjà actée) à toute la chaîne, sous le lien
 Datastream vers Deployment d'ADR-062. Ne rouvre pas ADR-050 (bornes temporelles
 calculées) : l'ancre, elle, est stockée, parce que c'est une identité et non une
@@ -1606,8 +1606,8 @@ conservé pour que les références anciennes restent résolvables ; le raisonne
 ## Renvois
 
 Les décisions non tranchées (chantiers de conception A1 à A7, décisions en
-attente, ambiguïtés locales, veille standards) sont dans `chantier.md`.
+attente, ambiguïtés locales, veille standards) sont dans `dev/points_ouverts.md`.
 Les tâches d'implémentation (intégrité applicative, régénération de la
 documentation, ingestion) sont dans `CLAUDE.md`. L'inventaire des invariants
 applicatifs à porter par trigger ou requête périodique reste à consolider (voir
-S3 dans `chantier.md`). Ce fichier ne les duplique pas.
+S3 dans `dev/points_ouverts.md`). Ce fichier ne les duplique pas.

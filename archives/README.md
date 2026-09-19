@@ -30,6 +30,6 @@ Un fichier `philo.txt~` de deux octets, vide de contenu, a été supprimé sans
 archivage à la même date.
 
 `audit_modele_v12.md` a été supprimé le 14 août 2026 : ses vingt constats ont
-été versés tels quels dans `modele/chantier.md`, section *Constats versés depuis
+été versés tels quels dans `dev/points_ouverts.md`, section *Constats versés depuis
 l'audit de juillet 2026*. Ils y attendent d'être instruits un par un. Le texte
 d'origine reste lisible dans l'historique git.

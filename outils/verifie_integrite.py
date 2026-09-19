@@ -6,7 +6,7 @@ Usage :
     verifie_integrite.py --commit REF    controle un commit deja fait
 
 Pourquoi cet outil existe. Le 14 aout 2026, un script de reecriture a tronque
-modele/chantier.md de 628 lignes, et la troncature a ete commitee sans etre vue.
+dev/points_ouverts.md de 628 lignes, et la troncature a ete commitee sans etre vue.
 Les deux autres verificateurs du projet etaient passes au vert : un fichier
 ampute reste bien forme, ses tableaux restent alignes, ses renvois restent
 valides. Ils controlent la COHERENCE, pas l'INTEGRITE.

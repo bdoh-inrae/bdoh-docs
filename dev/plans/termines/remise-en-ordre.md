@@ -140,17 +140,17 @@ bdoh-doc/
 │   └── prompts/
 │       └── demarrage.md       (ex start_prompt.txt)
 │
-├── annexes/
+├── modele/annexes/
 │   ├── tpc_philosophie.md
 │   └── tpc_philosophie_synthese.md   (la v2, la v1 part en archives)
 │
-├── references/
+├── modele/references/
 │   ├── lectures/              PDF et présentations d'autres instituts
 │   ├── jeux_exemple/          données d'exemple
 │   ├── echanges/              correspondance
 │   └── relecture/             PDF exportés pour relecture
 │
-├── schemas/                   drawio, png, svg
+├── modele/schemas/                   drawio, png, svg
 ├── outils/                    mdtable.py, verifie_modele.py
 ├── archives/                  états anciens conservés sciemment, suivis par git
 └── docs/                      site public mkdocs

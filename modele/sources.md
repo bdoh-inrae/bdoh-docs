@@ -16,7 +16,7 @@ d'un standard, il pointe ici plutôt que de le recopier.
 
 Il ne décrit pas le modèle (`modele_donnees.md`) ni les décisions
 (`decisions.md`). Les questions de veille propres à BDOH, c'est-à-dire ce
-qu'il faudra décider quand un standard bouge, sont dans `chantier.md`
+qu'il faudra décider quand un standard bouge, sont dans `dev/points_ouverts.md`
 (partie D), pas ici.
 
 # Standards OGC
@@ -79,7 +79,7 @@ CS API, un `DataStream` est rattaché à un `System`, pas à un `Deployment`, et
 `Deployment` n'est qu'un contexte spatio-temporel optionnel. BDOH fait l'inverse
 et rend le déploiement obligatoire. C'est un écart assumé mais jamais décidé,
 avec une conséquence directe pour un export CS API. Voir C19 dans
-`chantier.md`.
+`dev/points_ouverts.md`.
 
 **Ce que CS API apporte par rapport à STA** : une distinction plus propre entre systèmes
 statiques (métadonnées de capteurs, plateformes, déploiements, dans la Part 1)

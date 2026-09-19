@@ -300,6 +300,10 @@ def controle(racine, chemin_modele):
                 os.path.relpath(os.path.join(base, n), racine).replace(os.sep, "/")
             )
     for chemin in fichiers(racine, (".md", ".txt")):
+        # Un plan termine decrit l'etat du depot a sa date : ses chemins sont un
+        # instantane, pas un renvoi vivant. Meme raison que pour archives/.
+        if "dev/plans/termines/" in chemin.replace(os.sep, "/"):
+            continue
         if os.path.basename(chemin) == "plan.md":
             continue
         for i, l in enumerate(open(chemin, encoding="utf-8", errors="replace")):
