@@ -53,6 +53,7 @@ conserve : ce qui ne servira plus, gardé parce que ça a coûté du temps.
 | `dev/notes.md`                               | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                     |
 | `modele/annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                   |
 | `dev/plans/`                                 | les **plans d'action** d'un point ouvert trop lourd pour une session. `en_cours/` et `termines/` côte à côte ; un plan terminé ne part jamais aux archives |
+| `methode/prompts/`                           | les **prompts d'ouverture et de clôture** : `reprise.md` (le cas courant), `demarrage.md` (après une absence), `cloture.md` |
 | `outils/`                                    | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                        |
 | `archives/`                                  | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                  |
 
