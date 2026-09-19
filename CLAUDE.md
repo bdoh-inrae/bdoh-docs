@@ -36,17 +36,23 @@ divergences ; ce ne le sera plus une fois l'implémentation commencée.
 
 ## Qui possède quoi
 
+Trois natures, trois dossiers. `methode/` dit **comment on travaille ensemble**.
+`modele/` porte **ce sur quoi on travaille**, la vérité et sa justification.
+`dev/` porte **la trace du travail en cours**. `archives/` est la poubelle qu'on
+conserve : ce qui ne servira plus, gardé parce que ça a coûté du temps.
+
 | Fichier                                      | Possède, en propre                                                                                  |
 |----------------------------------------------|-----------------------------------------------------------------------------------------------------|
 | `modele/modele_donnees.md`                   | la **structure** : entités, colonnes, patterns TPC, nommage, scopes d'unicité, enums SQL, suppression logique, Keyword |
 | `modele/decisions.md`                        | le **pourquoi** : ADR-001 à ADR-068, alternatives écartées                                          |
 | `dev/points_ouverts.md`                      | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
+| `dev/points_fermes.md`                       | les **points tranchés**, texte d'origine et raisonnement de résolution. Fait autorité contre la réouverture par oubli |
 | `modele/sources.md`                          | les **standards externes**, leur état daté, la table source vers entités                            |
 | `methode/SOUL.md`                            | la **posture** : neuf réflexes de travail                                                           |
-| `methode/methode.md`                         | la **méthode de travail** : fil de travail et commits, formalisme, tableaux, ponctuation, contrôles |
+| `methode/methode.md`                         | la **méthode de travail** : protocole d'instruction d'un point, fil de travail, commits, formalisme, tableaux, contrôles |
 | `dev/notes.md`                               | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                     |
 | `modele/annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                   |
-| `archives/plans/`                            | les **plans de travail** clos, datés de leur ouverture. Le fil courant est la file de `dev/points_ouverts.md`, pas un fichier de plan |
+| `dev/plans/`                                 | les **plans d'action** d'un point ouvert trop lourd pour une session. `en_cours/` et `termines/` côte à côte ; un plan terminé ne part jamais aux archives |
 | `outils/`                                    | les **vérificateurs** : alignement des tableaux, cohérence interne du modèle                        |
 | `archives/`                                  | les **états anciens** conservés sciemment. Aucun ne fait autorité, voir son README                  |
 

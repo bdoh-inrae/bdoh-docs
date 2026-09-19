@@ -5,6 +5,11 @@ ceux qu'on a décidé de supprimer. La distinction est volontaire dans les deux
 sens : rien n'arrive ici par inertie, rien n'est supprimé sans qu'on l'ait
 regardé.
 
+Ce dossier n'est pas la bibliothèque du projet. Les points tranchés vivent dans
+`dev/points_fermes.md` et les plans terminés dans `dev/plans/termines/` : les
+uns comme les autres font encore autorité, et on les rouvre pour retrouver un
+raisonnement. Ici, c'est ce qu'on ne rouvrira plus.
+
 Règle : **un fichier archivé ne fait plus autorité.** Il ne doit être cité par
 aucun fichier vivant autrement que comme référence historique. S'il contient
 encore une information vivante, cette information doit d'abord être versée dans
@@ -16,7 +21,6 @@ le fichier qui la possède, et l'archive ne sert plus qu'à la trace.
 | `soul_v0.md`                     | ancêtre de `SOUL.md`, écrit comme un bilan de collaboration    | superseded, conservé pour la trace             |
 | `product_backlog.md`             | backlog fonctionnel de la plateforme (monitoring, RGPD, exports, traduction) | archivé sans reprise, décision du 14 août 2026 |
 | `chat_architecture_initiale.txt` | première conversation d'architecture, séparation stockage et traitement | conservé pour la trace |
-| `plans/`                         | plans de travail clos, datés de leur ouverture                 | voir le cycle de vie décrit dans `plan.md`     |
 
 Vérification faite le 14 août 2026 sur `doutes_modele_ancien.txt` : les trois
 questions qu'il porte semblent réglées par le modèle v12. `observationType` a
