@@ -97,10 +97,10 @@ ADR. Ne pas modifier l'un de ces points sans ouvrir une décision.
    L'enum SQL est réservé aux discriminants qui satisfont les trois conditions
    de la grille (ADR-030, ADR-058) : le code branche sur la valeur, l'ensemble
    est fermé, ajouter une valeur est un acte de développement.
-6. **Suppression logique universelle** : `archivedAt`, ou `validTo` quand la
-   ligne est une période. `status` dit l'état métier, jamais le cycle de vie de
-   l'enregistrement : deux axes séparés. Jamais de delete physique sur une
-   entité référencée (ADR-043, ADR-066).
+6. **Suppression logique universelle** : `archivedAt`, partout, sans exception.
+   `validFrom`/`validTo` disent le temps du monde, `status` dit l'état métier,
+   ni l'un ni l'autre n'est le cycle de vie de la ligne. Jamais de delete
+   physique sur une entité référencée (ADR-043, ADR-066 amendé).
 7. **Bornes temporelles des flux calculées**, pas stockées (ADR-050).
 8. **UUID = identité pérenne**, cible de tout lien ou citation. `code` = confort
    modifiable, jamais cité ni partagé (ADR-009, ADR-027).

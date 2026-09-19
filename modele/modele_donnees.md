@@ -478,10 +478,10 @@ Un trigger `prevent_physical_delete` est posé sur toutes les entités concerné
 
 **Deux axes indépendants, qui ne parlent pas du même fait** (ADR-066).
 
-| Axe                              | Question à laquelle il répond                             | Colonne                    |
-|----------------------------------|-----------------------------------------------------------|----------------------------|
-| État métier                      | où en est l'objet, comme fait scientifique ou éditorial   | `status`                   |
-| Cycle de vie de l'enregistrement | cette ligne est-elle encore une donnée vivante de la base | `archivedAt`, ou `validTo` |
+| Axe                              | Question à laquelle il répond                             | Colonne      |
+|----------------------------------|-----------------------------------------------------------|--------------|
+| État métier                      | où en est l'objet, comme fait scientifique ou éditorial   | `status`     |
+| Cycle de vie de l'enregistrement | cette ligne est-elle encore une donnée vivante de la base | `archivedAt` |
 
 `status` dit qu'une station est `discontinued`, qu'un projet est `completed`,
 qu'une Property est `accepted`, qu'un lot de calcul est `done`. Ce sont des états
@@ -496,22 +496,21 @@ ligne n'aurait pas dû exister" ne sont pas la même phrase. C'est la séparatio
 que SQL:2011 pose entre *application time* (le fait métier) et *system time* (ce
 que la base sait de sa propre ligne).
 
-**La règle.** Toute entité référencée porte un et un seul mécanisme de cycle de
-vie de l'enregistrement :
+**La règle, sans exception.** Toute entité référencée porte `archivedAt`
+(`TIMESTAMPTZ NULL`, null = ligne vivante). Rien d'autre ne joue ce rôle.
 
-- `archivedAt TIMESTAMPTZ NULL` (null = ligne vivante) par défaut, sur toutes les
-  entités ;
-- `validTo` à la place, sur les associations datées, c'est-à-dire les tables dont
-  la ligne **est** une période. Fermer la période retire la ligne de la
-  circulation ; une colonne de plus serait une double vérité sur le même fait.
-  Fermées par `validTo` : `Responsibility`, `HistoricalLocation`,
-  `HistoricalProject`, `TimeSeriesSource`.
+**`validFrom`/`validTo` ne sont jamais un mécanisme de cycle de vie.** Là où ils
+existent, ils disent le temps du monde : la durée d'un déploiement, la période
+pendant laquelle une personne appartient à une organisation, celle où un
+Datastream alimentait une série, celle qu'un lot a calculée. C'est une donnée de
+l'objet, au même titre qu'un nom ou une unité. Fermer une période dit que le fait
+a cessé d'être vrai, pas que la ligne n'aurait pas dû exister, et le modèle a
+besoin des deux phrases.
 
-`Deployment` et `TransformationBatch` portent `validFrom`/`validTo` sans être des
-associations datées : la durée d'un déploiement et la période calculée par un lot
-sont des données de l'objet, pas la validité de l'enregistrement. Un déploiement
-terminé reste un fait vrai de la base. Ces deux tables portent donc `archivedAt`
-comme les autres.
+Le modèle ne porte aucune colonne de *system time* au sens de SQL:2011 : il ne
+versionne pas ses lignes (ADR-054), et `archivedAt` en est la forme minimale.
+D'où la simplicité de la règle : un seul axe du temps de la base, une seule
+colonne, partout (ADR-066 amendé par S7).
 
 Il n'y a pas d'index des tables à `status` ni à `archivedAt` : les tableaux
 d'entités en sont l'unique source, et `verifie_modele.py` contrôle la règle
@@ -796,6 +795,7 @@ Observatory, Site, Station, Sensor, Actuator, Sampler, Platform, Kit, Datastream
 | `resourceId`   | 1           | UUID de la ressource ciblée                | uuid                                                                   |
 | `validFrom`    | 0..1        | Début de responsabilité                    | "2022-01-01"                                                           |
 | `validTo`      | 0..1        | Fin, null si toujours actif                | "2024-12-31" \| null                                                   |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique             | null \| "2024-01-01T00:00:00Z"                                         |
 
 
 <div class="page-break"></div>
@@ -1313,6 +1313,7 @@ Observatory, Site, Station, Deployment, FeatureOfInterest (via resourceType + re
 | `resourceId`   | 1           | UUID de la ressource ciblée         | uuid                                                                          |
 | `validFrom`    | 1           | Début de validité                   | "2014-04-17T00:00:00Z"                                                        |
 | `validTo`      | 0..1        | Fin de validité, null si courant    | null                                                                          |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"                                                |
 
 ---
 
@@ -2182,13 +2183,14 @@ TimeSeries (via timeSeries FK)
 - La profondeur nominale du capteur est portée par le Deployment correspondant.
 - Nommé d'après son rôle (la source d'une TimeSeries), et non avec le préfixe `Historical*` : cette table relie deux entités dans le temps, elle n'historise pas un attribut courant d'une ressource (voir Convention de lecture, pattern des associations datées). Anciens noms : TimeSeriesDatastream, puis HistoricalDatastream.
 
-| Champ        | Cardinalité | Définition                          | Valeurs possibles      |
-|--------------|-------------|-------------------------------------|------------------------|
-| `id`         | 1           | Identifiant technique, clé primaire | uuid                   |
-| `timeSeries` | 1 →TS       | Série parente                       | → TimeSeries           |
-| `datastream` | 1 →DS       | Datastream source                   | → Datastream           |
-| `validFrom`  | 1           | Début de la période                 | "1997-01-14T00:00:00Z" |
-| `validTo`    | 0..1        | Fin de la période, null si courant  | null                   |
+| Champ        | Cardinalité | Définition                          | Valeurs possibles              |
+|--------------|-------------|-------------------------------------|--------------------------------|
+| `id`         | 1           | Identifiant technique, clé primaire | uuid                           |
+| `timeSeries` | 1 →TS       | Série parente                       | → TimeSeries                   |
+| `datastream` | 1 →DS       | Datastream source                   | → Datastream                   |
+| `validFrom`  | 1           | Début de la période                 | "1997-01-14T00:00:00Z"         |
+| `validTo`    | 0..1        | Fin de la période, null si courant  | null                           |
+| `archivedAt` | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z" |
 
 
 <div class="page-break"></div>
@@ -3315,6 +3317,7 @@ Responsibility, Identifier, Memory
 | `resourceId`   | 1           | UUID de la ressource ciblée         | uuid                                                                          |
 | `validFrom`    | 1           | Début de la période                 | "2012-01-01"                                                                  |
 | `validTo`      | 0..1        | Fin de la période, null si actif    | null                                                                          |
+| `archivedAt`   | 0..1        | Horodatage d'archivage logique      | null \| "2024-01-01T00:00:00Z"                                                |
 
 ---
 

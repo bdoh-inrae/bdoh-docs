@@ -94,20 +94,19 @@ fausse), `moyenne` (le modèle se contredit ou un cas réel n'est pas couvert),
 `moyen` (refonte locale ou décision de fond), `élevé` (changement structurel ou
 passe complète).
 
-| ID    | Constat                                                                    | Sévérité | Effort |
-|-------|----------------------------------------------------------------------------|----------|--------|
-| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API    | moyenne  | moyen  |
-| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL          | moyenne  | faible |
-| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte   | élevée   | moyen  |
-| T3    | La documentation publique décrit un modèle disparu                         | élevée   | élevé  |
-| S3    | Invariants applicatifs cumulés : inventaire à tenir                        | moyenne  | moyen  |
-| S4    | Historique des valeurs : propriété à écrire, pas à corriger                | moyenne  | faible |
-| S7    | Les quatre tables fermées par `validTo` : règle trop restrictive (ADR-066) | moyenne  | moyen  |
-| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont  | faible   | faible |
-| V1    | OGC API Connected Systems comme cible v2                                   | veille   | -      |
-| V2    | Alignement STAMPLATE et écosystème européen                                | veille   | -      |
-| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données        | -        | élevé  |
-| audit | Huit constats de l'audit de juillet, pas encore instruits                  | -        | -      |
+| ID    | Constat                                                                   | Sévérité | Effort |
+|-------|---------------------------------------------------------------------------|----------|--------|
+| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API   | moyenne  | moyen  |
+| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL         | moyenne  | faible |
+| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte  | élevée   | moyen  |
+| T3    | La documentation publique décrit un modèle disparu                        | élevée   | élevé  |
+| S3    | Invariants applicatifs cumulés : inventaire à tenir                       | moyenne  | moyen  |
+| S4    | Historique des valeurs : propriété à écrire, pas à corriger               | moyenne  | faible |
+| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont | faible   | faible |
+| V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
+| V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
+| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
+| audit | Huit constats de l'audit de juillet, pas encore instruits                 | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -447,42 +446,6 @@ qui pense à forker avant de recalculer une série déjà exportée dans un Data
 - Optionnel, si l'audit interne devient un besoin : marquer comme immuables les
   valeurs déjà exportées dans un `Dataset`, ou déclencher le fork automatiquement
   avant recalcul d'une série référencée par un export.
-
-## S7. Les quatre tables fermées par `validTo` n'ont peut-être pas la bonne règle
-
-Ouvert le 18 septembre 2026, en instruisant M11 et M12, un jour après ADR-066.
-C'est sa deuxième application qui a fait apparaître la couture.
-
-ADR-066 classe quatre tables comme fermées par `validTo`, donc **sans**
-`archivedAt` : `Responsibility`, `HistoricalLocation`, `HistoricalProject`,
-`TimeSeriesSource`. Le critère écrit est "les tables dont la ligne **est** une
-période".
-
-Or `Affiliation`, écrite dans la même passe, a exactement cette forme et porte
-pourtant les deux colonnes, pour une raison qui vaut aussi pour les quatre
-autres. "Julie était responsable du projet X de 2020 à 2023" est un fait vrai du
-monde : le fermer par `validTo` dit qu'elle a cessé de l'être, pas que la ligne
-n'aurait pas dû exister. Si on s'est trompé de personne, fermer par `validTo`
-affirme quelque chose de faux, et on n'a aucun autre geste disponible.
-
-**Ce que je crois.** ADR-066 a raison sur le principe des deux axes et trop
-restrictif sur cette liste. La vraie ligne de partage n'est pas "la ligne est une
-période" mais :
-
-| La période décrit...                       | Alors                                                                 |
-|--------------------------------------------|-----------------------------------------------------------------------|
-| le monde (un mandat, un poste, une source) | deux colonnes : `validTo` ferme le fait, `archivedAt` retire la ligne |
-| la validité de l'enregistrement lui-même   | `validTo` suffit, une colonne de plus serait une double vérité        |
-
-Il se pourrait qu'aucune des quatre ne soit du second type, auquel cas la
-distinction disparaît et la règle devient : `archivedAt` partout, `validTo` en
-plus quand la ligne porte une période du monde. Plus simple que ce qui est écrit
-aujourd'hui.
-
-**À instruire table par table**, sans généraliser depuis `Affiliation` : les cas
-`Historical*` sont peut-être différents des autres, puisqu'ils historisent un
-attribut plutôt qu'ils ne relient deux objets. Résout par amendement d'ADR-066.
-
 
 # D. Divergences documentaires
 
@@ -1356,6 +1319,73 @@ de dupliquer geometry/encodingType en inline. Ajoutée au domaine de
 suivi continu") correspond exactement au cas réel identifié : un tracé de
 berge ou une emprise de zone humide redessinés après une nouvelle campagne.
 
+## S7. Les quatre tables fermées par `validTo` n'ont peut-être pas la bonne règle (clos)
+
+Ouvert le 18 septembre 2026, en instruisant M11 et M12, un jour après ADR-066.
+C'est sa deuxième application qui a fait apparaître la couture.
+
+ADR-066 classe quatre tables comme fermées par `validTo`, donc **sans**
+`archivedAt` : `Responsibility`, `HistoricalLocation`, `HistoricalProject`,
+`TimeSeriesSource`. Le critère écrit est "les tables dont la ligne **est** une
+période".
+
+Or `Affiliation`, écrite dans la même passe, a exactement cette forme et porte
+pourtant les deux colonnes, pour une raison qui vaut aussi pour les quatre
+autres. "Julie était responsable du projet X de 2020 à 2023" est un fait vrai du
+monde : le fermer par `validTo` dit qu'elle a cessé de l'être, pas que la ligne
+n'aurait pas dû exister. Si on s'est trompé de personne, fermer par `validTo`
+affirme quelque chose de faux, et on n'a aucun autre geste disponible.
+
+**Ce que je crois.** ADR-066 a raison sur le principe des deux axes et trop
+restrictif sur cette liste. La vraie ligne de partage n'est pas "la ligne est une
+période" mais :
+
+| La période décrit...                       | Alors                                                                 |
+|--------------------------------------------|-----------------------------------------------------------------------|
+| le monde (un mandat, un poste, une source) | deux colonnes : `validTo` ferme le fait, `archivedAt` retire la ligne |
+| la validité de l'enregistrement lui-même   | `validTo` suffit, une colonne de plus serait une double vérité        |
+
+Il se pourrait qu'aucune des quatre ne soit du second type, auquel cas la
+distinction disparaît et la règle devient : `archivedAt` partout, `validTo` en
+plus quand la ligne porte une période du monde. Plus simple que ce qui est écrit
+aujourd'hui.
+
+**À instruire table par table**, sans généraliser depuis `Affiliation` : les cas
+`Historical*` sont peut-être différents des autres, puisqu'ils historisent un
+attribut plutôt qu'ils ne relient deux objets. Résout par amendement d'ADR-066.
+
+**Résolution.** Résolu le 19 septembre 2026 par amendement d'ADR-066, et dans
+le sens de la simplification : la catégorie "fermées par `validTo`" est
+supprimée au lieu d'être corrigée, parce qu'elle n'avait aucun membre légitime.
+
+Le point qui tranche : **BDOH n'a aucune colonne de temps de la base.** Tous ses
+`validFrom`/`validTo`, sans exception, disent le temps du monde (quand le fait
+est vrai dans la réalité), pas le temps de la base (à partir de quand
+l'enregistrement ne compte plus). `archivedAt` est la seule colonne du second
+type, dans sa forme minimale, et le modèle ne versionne pas ses lignes (ADR-054),
+donc il n'en aura pas d'autre. `validTo` ne peut donc jamais tenir le rôle de
+mécanisme de cycle de vie. ADR-066 séparait bien les deux axes mais rangeait une
+colonne du mauvais côté : c'était l'ancienne doctrine qui survivait à sa propre
+correction.
+
+Les quatre tables gagnent `archivedAt` : `Responsibility`, `HistoricalLocation`,
+`HistoricalProject`, `TimeSeriesSource`. Elles n'avaient jusque-là aucun geste
+pour retirer une ligne saisie par erreur, alors que `Responsibility` alimente le
+Creator des exports DataCite et que `TimeSeriesSource` dit de quel capteur vient
+une donnée validée. Fermer par `validTo` y affirmait qu'un fait avait cessé
+d'être vrai, ce qui est faux quand la ligne n'aurait jamais dû exister.
+
+La règle finale est plus courte que celle qu'elle remplace : `archivedAt` sur
+toute entité référencée, sans exception, et `validFrom`/`validTo` sont une donnée
+de l'objet. La section *Suppression logique* perd sa liste et son paragraphe
+d'exception, `Deployment` et `TransformationBatch` cessent d'être un cas
+particulier, et le contrôle 6 de `verifie_modele.py` se simplifie d'autant.
+
+Coût assumé : quatre colonnes, et les requêtes de position ou de responsabilité
+courante passent de `validTo IS NULL` à `validTo IS NULL AND archivedAt IS
+NULL`. C'est le coût que les autres tables portaient déjà.
+
+
 ## S1. TPC sans FK native : intégrité référentielle seulement applicative (clos, voir ADR-060)
 Fermé : pas de supertable ni de FK native. Le risque visé (un lien polymorphe
 pointant vers une ligne qui n'existe plus) suppose une suppression physique
@@ -1881,3 +1911,4 @@ entrée DataCite et en devient le propriétaire unique.
 | 2026-09-18 | S7 ouverte : la liste des tables fermées par `validTo` d'ADR-066 est probablement trop restrictive             |
 | 2026-09-18 | ADR-067 : `Person` réduite à l'identité, `person_organization` devient `Affiliation` datée. Solde M11, M12, D5 |
 | 2026-09-18 | `Organization` gagne `parent` et `city` : la chaîne d'affiliation publiée se dérive au lieu d'être stockée     |
+| 2026-09-19 | S7 soldée : la catégorie "fermées par `validTo`" est supprimée, `archivedAt` devient universel                 |

@@ -1356,6 +1356,28 @@ sortie pour une saisie fautive), ni M11 (`person_organization`), ni M14
 (aucune suppression physique sur les entités référencées, trigger
 `prevent_physical_delete`), qui reste entier.
 
+**Amendement du 19 septembre 2026 (constat S7)** : la catégorie "fermées par
+`validTo`" est supprimée, et avec elle la liste `Responsibility`,
+`HistoricalLocation`, `HistoricalProject`, `TimeSeriesSource`. Ces quatre tables
+portent désormais `archivedAt` comme les autres.
+
+La décision d'origine séparait bien les deux axes, mais mettait une colonne du
+mauvais côté. `validFrom`/`validTo` disent le **temps du monde** (*application
+time*) : quand le fait est vrai dans la réalité. `archivedAt` dit le **temps de
+la base** (*system time*) : à partir de quand l'enregistrement ne compte plus.
+Aucun `validTo` du modèle n'est du second type, et le modèle ne versionne pas ses
+lignes (ADR-054), donc `archivedAt` est sa seule colonne de temps de la base.
+Traiter `validTo` comme un mécanisme de cycle de vie laissait quatre tables sans
+aucun geste pour retirer une ligne fautive : fermer par `validTo` y affirme
+qu'un fait a cessé d'être vrai, ce qui est faux quand la ligne n'aurait jamais dû
+exister.
+
+La règle devient plus courte que ce qu'elle remplace : **`archivedAt` sur toute
+entité référencée, sans exception**, et `validFrom`/`validTo` sont une donnée de
+l'objet. Le contrôle 6 de `verifie_modele.py` se simplifie de la même façon, et
+`Deployment` et `TransformationBatch` cessent d'être un cas particulier : ils
+étaient déjà le cas général.
+
 ---
 
 ## ADR-067. Person réduite à l'identité, Affiliation datée, et la frontière avec le compte utilisateur

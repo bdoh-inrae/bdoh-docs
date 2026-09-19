@@ -16,17 +16,17 @@ dit la meme chose partout ou il se cite lui-meme.
                           l'index de son pattern, ou l'inverse
   5. renvoi de fichier    un `fichier.md` cite entre accents graves qui n'existe
                           nulle part dans le depot
-  6. cycle de vie         une entite sans mecanisme de cycle de vie et sans
-                          exemption ecrite, une table datee qui en cumule deux,
+  6. cycle de vie         une entite sans archivedAt et sans exemption ecrite,
                           ou un `status` qui contient une valeur d'archivage
-                          (ADR-066, deux axes separes)
+                          (ADR-066 amende par S7 : un seul axe du temps de la
+                          base, une seule colonne, partout)
   7. identifiant en dur   une colonne qui porte le nom d'un type d'identifiant
                           externe (doi, orcid, swhid...) : ces identifiants
                           vivent dans Identifier, jamais en colonne
 
-Les domaines de reference, les index de patterns, les tables fermees par
-validTo, les exemptions, les valeurs d'archivage interdites et les types
-d'identifiant externe ne sont PAS codes en dur :
+Les domaines de reference, les index de patterns, les exemptions, les valeurs
+d'archivage interdites et les types d'identifiant externe ne sont PAS codes en
+dur :
 ils sont lus dans le modele lui-meme, qui reste la seule source de verite. Le
 jour ou un domaine change, l'outil suit sans etre modifie.
 
@@ -144,14 +144,11 @@ def index_patterns(lignes):
 def cycle_de_vie(lignes):
     """Lit la doctrine de cycle de vie DANS la section Suppression logique.
 
-    Trois listes, ecrites en clair dans le modele, jamais ici :
-      - les tables fermees par validTo      ("Fermees par `validTo` : ...")
+    Deux listes, ecrites en clair dans le modele, jamais ici :
       - les valeurs interdites dans status  ("Valeurs interdites dans un ...")
       - les exemptions                      (les puces sous "**Exemptions**")
     """
     texte = "\n".join(lignes)
-    m = re.search(r"Fermées par `validTo`\s*:([^.]*)", texte)
-    datees = set(re.findall(r"`(\w+)`", m.group(1))) if m else set()
     m = re.search(r"Valeurs interdites dans un `status`[^:]*:([^\n]*)", texte)
     interdites = set(re.findall(r"`(\w+)`", m.group(1))) if m else set()
 
@@ -168,7 +165,7 @@ def cycle_de_vie(lignes):
             break                    # un paragraphe ordinaire la referme
         if commence:
             exemptes.update(re.findall(r"`(\w+)`", l))
-    return datees, interdites, exemptes
+    return interdites, exemptes
 
 
 # ---------------------------------------------------------------- controles
@@ -230,22 +227,11 @@ def controle(racine, chemin_modele):
                                f"l'index de son pattern"))
 
     # 6. cycle de vie de l'enregistrement (ADR-066)
-    datees, interdites, exemptes = cycle_de_vie(lignes)
+    interdites, exemptes = cycle_de_vie(lignes)
     for e, d in sorted(ents.items()):
         if not d["cols"]:
             continue
-        a_archive = "archivedAt" in d["cols"]
-        a_validto = "validTo" in d["cols"]
-        if e in datees:
-            if not a_validto:
-                ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
-                               f"{e} est annoncée fermée par validTo, mais sa "
-                               f"table n'a pas cette colonne"))
-            if a_archive:
-                ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
-                               f"{e} est fermée par validTo et porte aussi "
-                               f"archivedAt : deux mécanismes sur la même table"))
-        elif not a_archive and e not in exemptes:
+        if "archivedAt" not in d["cols"] and e not in exemptes:
             ecarts.append(("cycle de vie", chemin_modele, d["ligne"],
                            f"{e} n'a ni archivedAt ni exemption écrite dans "
                            f"la section Suppression logique"))
