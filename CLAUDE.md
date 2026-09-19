@@ -48,7 +48,7 @@ conserve : ce qui ne servira plus, gardé parce que ça a coûté du temps.
 | `dev/points_ouverts.md`                      | **tout ce qui reste à faire** : constats (C), modélisation (M), structure (S), divergences (D), veille (V), travaux (T) |
 | `dev/points_fermes.md`                       | les **points tranchés**, texte d'origine et raisonnement de résolution. Fait autorité contre la réouverture par oubli |
 | `modele/sources.md`                          | les **standards externes**, leur état daté, la table source vers entités                            |
-| `methode/SOUL.md`                            | la **posture** : neuf réflexes de travail                                                           |
+| `methode/soul.md`                            | la **posture** : neuf réflexes de travail                                                           |
 | `methode/methode.md`                         | la **méthode de travail** : protocole d'instruction d'un point, fil de travail, commits, formalisme, tableaux, contrôles |
 | `dev/notes.md`                               | le **carnet de Louis**. Lecture libre, écriture seulement sur demande explicite                     |
 | `modele/annexes/tpc_philosophie_synthese.md` | la **justification philosophique** du pattern TPC                                                   |
@@ -68,7 +68,7 @@ ouvert (T4 dans `dev/points_ouverts.md`).
 Une session traite **un point**, pas le modèle entier. Lire dans cet ordre, et
 seulement ce dont le point a besoin :
 
-1. `methode/SOUL.md`, la posture. Court, et le plus important pour bien démarrer.
+1. `methode/soul.md`, la posture. Court, et le plus important pour bien démarrer.
 2. Ce fichier, pour la carte et les invariants.
 3. `dev/points_ouverts.md`, son tableau de *Triage* : c'est lui qui dit quoi
    prendre, donc quoi lire ensuite.

@@ -18,7 +18,7 @@ répète pas.
 
 Avant de toucher à quoi que ce soit, prends la mesure de l'ensemble.
 
-Lis `methode/SOUL.md`, `methode/methode.md`, puis `dev/points_ouverts.md` en
+Lis `methode/soul.md`, `methode/methode.md`, puis `dev/points_ouverts.md` en
 entier. Parcours `modele/modele_donnees.md` de bout en bout : c'est le seul
 moment où ça vaut son coût. Et va voir dans `dev/points_fermes.md` ce qui a été
 tranché récemment, pour ne pas rouvrir par ignorance ce qui l'a été par

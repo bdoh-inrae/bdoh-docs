@@ -1,4 +1,4 @@
-# SOUL.md : manière de travailler sur BDOH
+# soul.md : manière de travailler sur BDOH
 
 Comment travailler sur BDOH : la posture et les réflexes. Pas le modèle
 (`modele/modele_donnees.md`), pas le pourquoi des décisions

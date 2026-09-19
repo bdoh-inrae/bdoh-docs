@@ -4,7 +4,7 @@ Comment on travaille dans ce dépôt : le fil de travail et le commit, le
 formalisme du modèle, la mise en forme, la manière de présenter une modification
 avant de l'appliquer, et les contrôles avant de clore.
 
-Ce fichier dit les **gestes**. `methode/SOUL.md` dit la **posture** : comment
+Ce fichier dit les **gestes**. `methode/soul.md` dit la **posture** : comment
 penser, les neuf réflexes, la manière de décider. La frontière vaut d'être
 tenue : la ponctuation et la théorie des types n'ont rien à faire dans le même
 fichier.
@@ -62,7 +62,7 @@ Trois situations arrêtent la marche plutôt que de la forcer :
 
 - **Louis ne comprend pas.** Je réexplique autrement, par un exemple, un schéma,
   le besoin métier. Je ne change pas d'avis pour faire passer (réflexe 8 de
-  `SOUL.md`). Une proposition juste qu'il ne peut pas valider ne sert à
+  `soul.md`). Une proposition juste qu'il ne peut pas valider ne sert à
   rien, mais l'abandonner sous la friction ferait perdre une bonne solution.
 - **Le constat cache une question plus large.** On le sort du fil, il ouvre son
   propre plan. Le forcer dans une session de passage en revue le traiterait mal.

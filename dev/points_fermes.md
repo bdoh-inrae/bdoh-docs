@@ -841,6 +841,65 @@ Solde C8, C9 et C15 par le fond. Ne tranche pas M10 (`ControlObservation` reste
 exemptée, donc sans sortie), ni M11, ni M14, ni S4.
 
 
+## T1. Verser les constats de l'audit archivé (clos)
+
+archives/audit_modele_v12.md (631 lignes, juillet 2026, depuis supprimé) est un audit du modèle
+produit sur claude.ai, jamais relu. Il porte les constats C7 à C18, M10 à M14 et
+S6, avec leur triage sévérité et effort, et dit lui-même que chacun est destiné à
+être versé ici. Le versement n'a jamais été fait.
+
+**Ce que fait T1, et ce qu'il ne fait pas.** T1 est une tâche de rangement, pas
+d'instruction. Il verse les constats dans ce fichier avec leur lettre, pour qu'ils
+cessent de vivre dans un fichier d'archive que rien ne consulte. Il ne les
+tranche pas : chacun sera pris un par un, plus tard, comme n'importe quel autre
+constat ouvert.
+
+**Aucun tri au versement.** Trois constats de l'audit (C13, C14, C17) ressemblent
+à des divergences traitées en août 2026 (D8, D5, D7), mais le rapprochement est
+fait de l'extérieur, sur les titres, sans que le texte de l'audit ait été lu par
+Louis. Décider qu'ils sont clos serait trancher à sa place. Ils sont donc versés
+comme les autres, avec une note signalant le recoupement possible, et le
+rapprochement se vérifiera au moment de leur instruction.
+
+Ce que cette ressemblance indique en revanche, c'est que l'audit de juillet est
+fiable : ces trois constats ont été retrouvés indépendamment en août sans qu'il
+ait été consulté. Raison de plus pour le verser tel quel plutôt que le réécrire.
+
+Constats à verser, dans l'ordre du triage de l'audit :
+| ID  | Constat                                                                 | Sévérité | Effort |
+|-----|-------------------------------------------------------------------------|----------|--------|
+| S6  | État métier et cycle de vie de l'enregistrement confondus dans `status` | élevée   | moyen  |
+| C7  | `Person.orcid` en colonne : double vérité avec `Identifier`             | moyenne  | faible |
+| C8  | Index de suppression logique divergent des tables                       | moyenne  | faible |
+| C9  | `Deployment` cumule `status` et `validFrom`/`validTo`                   | moyenne  | faible |
+| C10 | Scope d'unicité de `Deployment.code` incompatible avec son ancrage      | moyenne  | faible |
+| C11 | ADR-013 et ADR-023 sans trace dans le modèle ni statut "remplacée"      | moyenne  | faible |
+| M10 | `ControlObservation` : ni corrigeable ni supprimable                    | moyenne  | faible |
+| M11 | `person_organization` sans temporalité                                  | moyenne  | faible |
+| M13 | Acyclicité et ancrage racine : invariants manquants sur les récursifs   | moyenne  | faible |
+| C12 | `Memory.mediaUrl` en cardinalité 0..* dans un tableau de colonnes       | faible   | faible |
+| C13 | Colonnes en TitleCase contre la convention camelCase                    | faible   | faible |
+| C14 | Trois tables de jointure sans tableau de colonnes                       | faible   | faible |
+| C15 | Vocabulaire `status` hétérogène dans la famille Batch                   | faible   | faible |
+| C16 | Notes "code unique par Station" contre scope "unique par ancre"         | faible   | faible |
+| C17 | Index "Utilisé par" et "Relations inverses" divergents des domaines     | faible   | faible |
+| C18 | Obligation de l'agent variable selon les batchs, sans règle             | faible   | faible |
+| M12 | `Person.email` obligatoire : intenable pour les personnes historiques   | faible   | faible |
+| M14 | `transferfunctionset_function` supprimable, mais porteuse d'histoire    | faible   | faible |
+
+Trois d'entre eux touchent le fond et non la documentation, et mériteront d'être
+pris en premier quand l'instruction commencera : S6 (état métier et cycle de vie
+confondus dans `status`), C7 (`Person.orcid` en double vérité avec `Identifier`)
+et M11 (`person_organization` sans temporalité, dont dépend D5).
+
+**Fait le 14 août 2026.** Les vingt constats sont versés dans la section
+*Constats versés depuis l'audit de juillet 2026*, ci-dessous, texte d'origine
+intact, sans tri ni jugement. archives/audit_modele_v12.md (supprimé, lisible dans l'historique git) est supprimé : son
+contenu vit désormais ici, et l'archive n'aurait plus qu'à diverger.
+
+Reste à faire, hors de ce plan : instruire chaque constat, un par un.
+
+
 ## T2. Passer tous les tableaux au format (clos)
 
 Mesure faite sur les fichiers Markdown de `dev/CLAUDE/` et `docs/`, ce fichier

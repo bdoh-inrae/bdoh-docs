@@ -60,21 +60,26 @@ fausse), `moyenne` (le modèle se contredit ou un cas réel n'est pas couvert),
 `moyen` (refonte locale ou décision de fond), `élevé` (changement structurel ou
 passe complète).
 
-| ID    | Constat                                                                   | Sévérité | Effort |
-|-------|---------------------------------------------------------------------------|----------|--------|
-| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API   | moyenne  | moyen  |
-| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL         | moyenne  | faible |
-| C21   | Qui porte un `code` et pourquoi : passe de vérification                   | faible   | moyen  |
-| M15   | Un `Deployment` ne peut être rattaché à aucun projet ni campagne          | faible   | faible |
-| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte  | élevée   | moyen  |
-| T3    | La documentation publique décrit un modèle disparu                        | élevée   | élevé  |
-| S3    | Invariants applicatifs cumulés : inventaire à tenir                       | moyenne  | moyen  |
-| S4    | Historique des valeurs : propriété à écrire, pas à corriger               | moyenne  | faible |
-| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont | faible   | faible |
-| V1    | OGC API Connected Systems comme cible v2                                  | veille   | -      |
-| V2    | Alignement STAMPLATE et écosystème européen                               | veille   | -      |
-| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données       | -        | élevé  |
-| audit | Trois constats de l'audit de juillet, pas encore instruits                | -        | -      |
+| ID    | Constat                                                                     | Sévérité | Effort |
+|-------|-----------------------------------------------------------------------------|----------|--------|
+| C19   | Passage obligatoire par `Deployment` : jamais décidé, diverge de CS API     | moyenne  | moyen  |
+| C20   | Convention de nommage : bonne pour l'API, pas celle de PostgreSQL           | moyenne  | faible |
+| C21   | Qui porte un `code` et pourquoi : passe de vérification                     | faible   | moyen  |
+| M15   | Un `Deployment` ne peut être rattaché à aucun projet ni campagne            | faible   | faible |
+| M9    | Données d'expérience de terrain : valeur issue d'un fit sur série courte    | élevée   | moyen  |
+| T3    | La documentation publique décrit un modèle disparu                          | élevée   | élevé  |
+| S3    | Invariants applicatifs cumulés : inventaire à tenir                         | moyenne  | moyen  |
+| S4    | Historique des valeurs : propriété à écrire, pas à corriger                 | moyenne  | faible |
+| S2    | Ancrage et lien au matériel : à confirmer soldé, ses cinq parties le sont   | faible   | faible |
+| V1    | OGC API Connected Systems comme cible v2                                    | veille   | -      |
+| V2    | Alignement STAMPLATE et écosystème européen                                 | veille   | -      |
+| T4    | Modèle d'endpoints API à construire par-dessus le modèle de données         | -        | élevé  |
+| T5    | Dépôt de scripts BDOH                                                       | -        | moyen  |
+| T6    | Ingestion : format CSV et pipeline de validation                            | -        | élevé  |
+| T7    | Relire `archives/doutes_modele_ancien.txt` avant de le laisser aux archives | faible   | faible |
+| D13   | Deux listes de jointures qui divergent (point 2 débloqué par M14)           | faible   | faible |
+| D14   | Les domaines `resourceType` divergent des index *Utilisé par*               | faible   | moyen  |
+| audit | Trois constats de l'audit de juillet, pas encore instruits                  | -        | -      |
 
 Ce tableau ne sera complet qu'une fois vide la boîte de réception de l'audit de
 juillet, plus bas : tant que ses constats ne sont pas instruits, on ignore leur
@@ -620,64 +625,6 @@ d'instruire V2, pas avant : l'état daté est propriété de `sources.md`.
 
 # T. Travaux
 
-## T1. Verser les constats de l'audit archivé (clos)
-
-archives/audit_modele_v12.md (631 lignes, juillet 2026, depuis supprimé) est un audit du modèle
-produit sur claude.ai, jamais relu. Il porte les constats C7 à C18, M10 à M14 et
-S6, avec leur triage sévérité et effort, et dit lui-même que chacun est destiné à
-être versé ici. Le versement n'a jamais été fait.
-
-**Ce que fait T1, et ce qu'il ne fait pas.** T1 est une tâche de rangement, pas
-d'instruction. Il verse les constats dans ce fichier avec leur lettre, pour qu'ils
-cessent de vivre dans un fichier d'archive que rien ne consulte. Il ne les
-tranche pas : chacun sera pris un par un, plus tard, comme n'importe quel autre
-constat ouvert.
-
-**Aucun tri au versement.** Trois constats de l'audit (C13, C14, C17) ressemblent
-à des divergences traitées en août 2026 (D8, D5, D7), mais le rapprochement est
-fait de l'extérieur, sur les titres, sans que le texte de l'audit ait été lu par
-Louis. Décider qu'ils sont clos serait trancher à sa place. Ils sont donc versés
-comme les autres, avec une note signalant le recoupement possible, et le
-rapprochement se vérifiera au moment de leur instruction.
-
-Ce que cette ressemblance indique en revanche, c'est que l'audit de juillet est
-fiable : ces trois constats ont été retrouvés indépendamment en août sans qu'il
-ait été consulté. Raison de plus pour le verser tel quel plutôt que le réécrire.
-
-Constats à verser, dans l'ordre du triage de l'audit :
-| ID  | Constat                                                                 | Sévérité | Effort |
-|-----|-------------------------------------------------------------------------|----------|--------|
-| S6  | État métier et cycle de vie de l'enregistrement confondus dans `status` | élevée   | moyen  |
-| C7  | `Person.orcid` en colonne : double vérité avec `Identifier`             | moyenne  | faible |
-| C8  | Index de suppression logique divergent des tables                       | moyenne  | faible |
-| C9  | `Deployment` cumule `status` et `validFrom`/`validTo`                   | moyenne  | faible |
-| C10 | Scope d'unicité de `Deployment.code` incompatible avec son ancrage      | moyenne  | faible |
-| C11 | ADR-013 et ADR-023 sans trace dans le modèle ni statut "remplacée"      | moyenne  | faible |
-| M10 | `ControlObservation` : ni corrigeable ni supprimable                    | moyenne  | faible |
-| M11 | `person_organization` sans temporalité                                  | moyenne  | faible |
-| M13 | Acyclicité et ancrage racine : invariants manquants sur les récursifs   | moyenne  | faible |
-| C12 | `Memory.mediaUrl` en cardinalité 0..* dans un tableau de colonnes       | faible   | faible |
-| C13 | Colonnes en TitleCase contre la convention camelCase                    | faible   | faible |
-| C14 | Trois tables de jointure sans tableau de colonnes                       | faible   | faible |
-| C15 | Vocabulaire `status` hétérogène dans la famille Batch                   | faible   | faible |
-| C16 | Notes "code unique par Station" contre scope "unique par ancre"         | faible   | faible |
-| C17 | Index "Utilisé par" et "Relations inverses" divergents des domaines     | faible   | faible |
-| C18 | Obligation de l'agent variable selon les batchs, sans règle             | faible   | faible |
-| M12 | `Person.email` obligatoire : intenable pour les personnes historiques   | faible   | faible |
-| M14 | `transferfunctionset_function` supprimable, mais porteuse d'histoire    | faible   | faible |
-
-Trois d'entre eux touchent le fond et non la documentation, et mériteront d'être
-pris en premier quand l'instruction commencera : S6 (état métier et cycle de vie
-confondus dans `status`), C7 (`Person.orcid` en double vérité avec `Identifier`)
-et M11 (`person_organization` sans temporalité, dont dépend D5).
-
-**Fait le 14 août 2026.** Les vingt constats sont versés dans la section
-*Constats versés depuis l'audit de juillet 2026*, ci-dessous, texte d'origine
-intact, sans tri ni jugement. archives/audit_modele_v12.md (supprimé, lisible dans l'historique git) est supprimé : son
-contenu vit désormais ici, et l'archive n'aurait plus qu'à diverger.
-
-Reste à faire, hors de ce plan : instruire chaque constat, un par un.
-
 ## T3. Régénérer la documentation publique
 
 `docs/` n'a pas été touché depuis le premier commit du 20 mars 2026, alors que
@@ -792,6 +739,24 @@ Aucun modèle de données supplémentaire n'est requis : `ObservationBatch` et
 spécification d'interface, pas de modélisation.
 
 Déplacé depuis `CLAUDE.md`.
+
+
+## T7. Relire `archives/doutes_modele_ancien.txt` avant de le laisser aux archives
+
+Ouvert le 19 septembre 2026, en rangeant l'espace de travail. Ce fichier porte
+trois questions notées sur un état antérieur du modèle. Le README des archives
+dit qu'elles « semblent résolues », vérification faite le 14 août 2026, mais il
+ajoute « à confirmer », et ça ne l'a jamais été.
+
+Louis n'en est pas sûr non plus : ce sont probablement d'anciennes notes sans
+suite, mais probablement n'est pas certainement, et le fichier se trouve
+aujourd'hui dans la poubelle conservée, c'est-à-dire là où on ne relit plus.
+
+**À faire** : le lire une fois, décider question par question. Ce qui est résolu
+descend en point fermé avec sa raison, ce qui ne l'est pas devient un point
+ouvert. Ensuite seulement le fichier sera vraiment à sa place aux archives.
+
+Petit, mais c'est le genre de chose qui ne se fait jamais si personne ne l'écrit.
 
 
 # Constats versés depuis l'audit de juillet 2026

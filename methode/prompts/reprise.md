@@ -9,7 +9,7 @@ et c'est une session à soi seule.
 
 ---
 
-On reprend le chantier BDOH. Lis `methode/SOUL.md` et `methode/methode.md`, puis
+On reprend le chantier BDOH. Lis `methode/soul.md` et `methode/methode.md`, puis
 le tableau de *Triage* de `dev/points_ouverts.md`.
 
 Propose-moi le point suivant, en disant pourquoi celui-là plutôt qu'un autre :
